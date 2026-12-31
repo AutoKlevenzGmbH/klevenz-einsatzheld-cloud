@@ -30,7 +30,11 @@ function slots(player){
 }
 function session(player,edition='classic'){const slot=slots(player)[edition];return {id:player.id,revision:slot.revision,state:slot.state,updatedAt:player.updated_at};}
 export default {async fetch(request,env){
+<<<<<<< HEAD
  const url=new URL(request.url),p=url.pathname,edition=url.searchParams.get('edition')==='comic'?'comic':'classic';
+=======
+ const url=new URL(request.url),p=url.pathname;
+>>>>>>> 05e585d555ea6b35ebcfeb1c5951bb8e8d3f63fe
  if(!p.startsWith('/api/')) return env.ASSETS.fetch(request);
  if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)return error('Anfrage nicht erlaubt.',403);
  try{
