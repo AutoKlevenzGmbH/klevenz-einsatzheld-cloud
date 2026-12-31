@@ -1,8 +1,9 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const CODE='ak-cloud-code-v1',META='ak-cloud-meta-v1',CAREER='ak-towing-pro',CP='ak-towing-pro-active-v1';
-const privateKeys=['ak-pro-player-name','ak-pro-age-band','ak-pro-docs','ak-pro-boss'];
+const edition=(location.pathname||'/').startsWith('/comic/')?'comic':'classic',prefix=edition==='comic'?'ak-comic-':'ak-';
+const CODE='ak-cloud-code-v1',META=prefix+'cloud-meta-v1',CAREER=prefix+'towing-pro',CP=prefix+'towing-pro-active-v1';
+const privateKeys=['pro-player-name','pro-age-band','pro-docs','pro-boss'].map(k=>prefix+k);
 let code='',account=null,active=false,started=false,timer=null,interval=null,busy=false,conflict=false,scriptReady=false;
 const get=k=>{try{return localStorage.getItem(k);}catch{return null;}};
 const set=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch{return false;}};
@@ -14,7 +15,7 @@ const formatted=s=>s.match(/.{1,4}/g).join('-').toUpperCase();
 function snapshot(){const career=parse(get(CAREER));if(!career||!Number.isInteger(career.score))return null;let checkpoint=parse(get(CP));if(!checkpoint||checkpoint.score!==career.score||checkpoint.mainIndex!==career.mainIndex||checkpoint.sideCount!==career.sideCount)checkpoint=null;return {career,checkpoint};}
 function apply(state){if(state){set(CAREER,JSON.stringify(state.career));if(state.checkpoint)set(CP,JSON.stringify(state.checkpoint));else del(CP);}else{del(CAREER);del(CP);} }
 function storeMeta(revision,last){set(META,JSON.stringify({id:account.id,revision,last}));}
-async function request(path,data={},key=code,keepalive=false){const headers={'Content-Type':'application/json'};if(key)headers.Authorization='Bearer '+key;const response=await fetch('/api/'+path,{method:'POST',headers,body:JSON.stringify(data),cache:'no-store',keepalive});const result=await response.json();if(!response.ok)throw Object.assign(new Error(result.error||'Dienst nicht verfügbar.'),{status:response.status});return result;}
+async function request(path,data={},key=code,keepalive=false){const headers={'Content-Type':'application/json'};if(key)headers.Authorization='Bearer '+key;const response=await fetch('/api/'+path+'?edition='+edition,{method:'POST',headers,body:JSON.stringify(data),cache:'no-store',keepalive});const result=await response.json();if(!response.ok)throw Object.assign(new Error(result.error||'Dienst nicht verfügbar.'),{status:response.status});return result;}
 function notice(text){$('accountMessage').textContent=text||'';}
 function status(text){const e=$('cloudSyncStatus');if(e){e.hidden=!text;e.textContent=text;}}
 function gate(show=true){$('accountGate').hidden=!show;}
@@ -22,8 +23,8 @@ function btn(id,on){$(id).onclick=on;}
 function view(mode){for(const id of ['accountLogin','accountCodePanel','accountManage','accountConflict'])$(id).hidden=id!==mode;notice('');}
 function disable(v){for(const id of ['createAccount','loginAccount','accountUseDevice','accountUseCloud'])$(id).disabled=v;}
 function showCode(){view('accountCodePanel');$('accountCodeValue').value=formatted(code);gate();}
-function loadGame(){if(scriptReady)return;gate(false);scriptReady=true;active=true;const el=document.createElement('script');el.src='/game.js';el.onerror=()=>{gate();view('accountLogin');notice('Das Spiel konnte nicht geladen werden. Bitte Seite neu laden.');};el.onload=()=>{window.addEventListener('pagehide',()=>{if(timer)clearTimeout(timer);flush(true);});document.addEventListener('visibilitychange',()=>{if(document.hidden)flush(true);else if(started){heartbeat();flush();}});};document.body.appendChild(el);}
-function localBackup(id,state){if(id&&state)set('ak-cloud-backup-'+id,JSON.stringify(state));}
+function loadGame(){if(scriptReady)return;gate(false);scriptReady=true;active=true;const el=document.createElement('script');el.src=(location.pathname||'/').startsWith('/classic/')?'/classic/game.js':edition==='comic'?'/comic/game.js':'/game.js';el.onerror=()=>{gate();view('accountLogin');notice('Das Spiel konnte nicht geladen werden. Bitte Seite neu laden.');};el.onload=()=>{window.addEventListener('pagehide',()=>{if(timer)clearTimeout(timer);flush(true);});document.addEventListener('visibilitychange',()=>{if(document.hidden)flush(true);else if(started){heartbeat();flush();}});};document.body.appendChild(el);}
+function localBackup(id,state){if(id&&state)set(prefix+'cloud-backup-'+id,JSON.stringify(state));}
 async function connect(a,newAccount=false){
  account=a;const meta=parse(get(META)),local=snapshot(),remote=a.state;
  const same=meta?.id===a.id;
@@ -36,7 +37,7 @@ async function connect(a,newAccount=false){
    gate();view('accountConflict');$('deviceScore').textContent=String(local.career.score);$('cloudScore').textContent=String(remote?.career?.score||0);
    chosen=await new Promise(resolve=>{btn('accountUseDevice',()=>resolve(local));btn('accountUseCloud',()=>resolve(remote));});
   }
- }else if(!remote){chosen=parse(get('ak-cloud-backup-'+a.id))||null;}
+ }else if(!remote){chosen=parse(get(prefix+'cloud-backup-'+a.id))||null;}
  if(same&&!local&&remote)chosen=remote;
  if(!set(CODE,code))throw new Error('Lokaler Browserspeicher ist deaktiviert.');
  apply(chosen);storeMeta(a.revision,JSON.stringify(remote));
@@ -50,7 +51,7 @@ async function heartbeat(){if(!started||!active||document.hidden)return;try{awai
 function begin(){if(started)return;started=true;heartbeat();queueSave();interval=setInterval(()=>{if(!document.hidden){heartbeat();flush();}},60000);}
 function manage(){if(!account)return;gate();view('accountManage');$('manageCodeValue').value=formatted(code);}
 async function signout(){if(!confirm('Spielerkonto wechseln? Der zuletzt gespeicherte Spielstand bleibt in der Cloud.'))return;if(started&&!await flush()){notice('Bitte erst den Cloud-Spielstand synchronisieren. Bei einem Konflikt die Seite neu laden.');return;}localBackup(account?.id,snapshot());del(CODE);del(META);del(CAREER);del(CP);for(const k of privateKeys)del(k);location.reload();}
-async function erase(){if(!confirm('Spielerkonto und Cloud-Spielstand wirklich dauerhaft löschen?'))return;try{await request('delete',{confirm:'DELETE'});del('ak-cloud-backup-'+account.id);del(CODE);del(META);del(CAREER);del(CP);for(const k of privateKeys)del(k);location.reload();}catch{notice('Löschen momentan nicht möglich. Bitte erneut versuchen.');}}
+async function erase(){if(!confirm('Spielerkonto und Cloud-Spielstand wirklich dauerhaft löschen?'))return;try{await request('delete',{confirm:'DELETE'});del(prefix+'cloud-backup-'+account.id);del(CODE);for(const px of ['ak-','ak-comic-']){for(const key of ['cloud-meta-v1','towing-pro','towing-pro-active-v1','pro-player-name','pro-age-band','pro-docs','pro-boss','cloud-backup-'+account.id])del(px+key);}location.reload();}catch{notice('Löschen momentan nicht möglich. Bitte erneut versuchen.');}}
 async function copy(input){input.select();try{await navigator.clipboard.writeText(input.value);notice('Spielercode kopiert.');}catch{notice('Bitte den markierten Code kopieren.');}}
 window.GameAccount={started:begin,queueSave,manage,flush};
 btn('createAccount',register);btn('loginAccount',()=>login($('accountCodeInput').value));btn('copyAccountCode',()=>copy($('accountCodeValue')));btn('accountPlay',loadGame);btn('accountClose',()=>gate(false));btn('accountLogout',signout);btn('accountDelete',erase);btn('manageCopy',()=>copy($('manageCodeValue')));

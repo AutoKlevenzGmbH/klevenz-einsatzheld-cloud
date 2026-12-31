@@ -27,6 +27,19 @@ let load=await req('/api/session',a.code);assert.equal(load.state.career.score,5
 assert.equal((await req('/api/session',b.code)).state,null);
 assert.equal((await req('/api/save',a.code,{revision:0,state})).status,409);
 assert.equal((await req('/api/save',a.code,{revision:1,state:{career:{score:-1}}})).status,400);
+// Classic save migrated from the legacy row; Comic starts independently.
+const playerC=await req('/api/register');
+db.prepare('UPDATE players SET state_json=?,revision=7 WHERE id=?').run(JSON.stringify(state),playerC.id);
+const oldLoaded=await req('/api/session',playerC.code);assert.equal(oldLoaded.revision,7);assert.equal(oldLoaded.state.career.score,5);
+const comicBefore=await req('/api/session?edition=comic',playerC.code);assert.equal(comicBefore.revision,0);assert.equal(comicBefore.state,null);
+const comicState={career:{score:2,taler:100,tows:2,mainIndex:2,sideCount:0},checkpoint:null};
+const newComic=await req('/api/save?edition=comic',playerC.code,{revision:0,state:comicState});assert.equal(newComic.revision,1);
+assert.equal((await req('/api/session',playerC.code)).state.career.score,5);
+const classicNext=await req('/api/save',playerC.code,{revision:7,state});assert.equal(classicNext.revision,8);
+assert.equal((await req('/api/session?edition=comic',playerC.code)).state.career.score,2);
+assert.equal((await req('/api/save?edition=comic',playerC.code,{revision:0,state:comicState})).status,409);
+await req('/api/delete',playerC.code,{confirm:'DELETE'});
+console.log('PASS existing save migration, independent revisions, edition isolation');
 assert.equal((await req('/api/delete',a.code,{confirm:'no'})).status,400);
 assert.equal((await req('/api/delete',a.code,{confirm:'DELETE'})).ok,true);
 assert.equal((await req('/api/session',a.code)).status,401);

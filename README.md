@@ -1,4 +1,4 @@
-# Auto Klevenz – Einsatzheld 0.9.31 · Cloudflare TEST
+# Auto Klevenz – Einsatzheld 0.9.32 · Cloudflare TEST
 
 Vollständiges Worker-Projekt inklusive bisheriger Spielgrafik, Mechanikern, DK-Coding und Update-Hinweis. Neu: Anmeldung ohne E-Mail, Spielercodes, Cloud-Spielstand und geschützte Spielerstatistik.
 
@@ -14,7 +14,7 @@ Empfohlen: ein separates Repository **klevenz-einsatzheld-cloud**, damit die bis
 Alle Dateien und Ordner aus diesem ZIP ins Stammverzeichnis des Repositorys hochladen. Die Root-Verzeichnisse sind `public`, `src`, `tests` und die Dateien `wrangler.jsonc`, `package.json`, `schema.sql`, `README.md`. Nicht das ZIP selbst hochladen.
 
 ## 3. Cloudflare Worker
-Workers & Pages → neue Anwendung/Worker → GitHub-Repository verbinden. Worker-Name muss dem Namen in `wrangler.jsonc` entsprechen: `klevenz-einsatzheld`. Root: Repository-Hauptverzeichnis. Deploy-Befehl: `npx wrangler deploy`. Alternativ nach `npm install` und `npx wrangler login` lokal `npx wrangler deploy`.
+Workers & Pages → neue Anwendung/Worker → GitHub-Repository verbinden. Worker-Name muss dem Namen in `wrangler.jsonc` entsprechen: `klevenz-einsatzheld-cloud`. Root: Repository-Hauptverzeichnis. Deploy-Befehl: `npx wrangler deploy`. Alternativ nach `npm install` und `npx wrangler login` lokal `npx wrangler deploy`.
 Cloudflare stellt die öffentliche URL des Workers bereit. Erst nach erfolgreichem Deploy kann man die tatsächliche URL prüfen.
 
 ## 4. Geschäftsführer-Zugang
@@ -46,3 +46,5 @@ Node 22+ (node:sqlite erforderlich): `node tests/worker.test.mjs`, `node tests/a
 Version 0.9.30: Die silbernen Fahrzeuge der roten Stützpunkte haben Comic-Fahrzeugkarten desselben Typs wie die gelben Fahrzeuge.
 
 Version 0.9.31: Eigenständiger Lkw mit sichtbarer Hubbrille hinter dem Schwerlast-Abschleppwagen, visuelle Nachführung in Kurven und angepasste Kamera. Die Kollisions-/Fahrphysik bleibt die des Abschleppers.
+
+Version 0.9.32: Safari-Viewport mit dynamischen Browserleisten, Safe Areas, Querformat auch auf Touch-Tablets, kleinere HUD-Elemente, scrollbare Dialoge und Hinweis auf Home-Bildschirm bei nicht verfügbarem Vollbild. Keine DB-Schemaänderung. Bei bestehendem Deployment genügt der Austausch von public/index.html, public/game.js und public/sw.js.

@@ -23,10 +23,15 @@ function safeState(s){
  const result={career:c,checkpoint:cp};const encoded=JSON.stringify(result);
  return encoded.length<=50000?encoded:null;
 }
-function session(player){return {id:player.id,revision:player.revision,state:player.state_json?JSON.parse(player.state_json):null,updatedAt:player.updated_at};}
+function slots(player){
+ const raw=player.state_json?JSON.parse(player.state_json):null;
+ if(raw&&raw.format===2&&raw.classic&&raw.comic)return raw;
+ return {format:2,classic:{revision:player.revision,state:raw},comic:{revision:0,state:null}};
+}
+function session(player,edition='classic'){const slot=slots(player)[edition];return {id:player.id,revision:slot.revision,state:slot.state,updatedAt:player.updated_at};}
 export default {async fetch(request,env){
- const url=new URL(request.url),p=url.pathname;
- if(!p.startsWith('/api/')){if(p==='/admin'||p==='/admin/')return Response.redirect(new URL('/admin.html',url),302);return env.ASSETS.fetch(request);}
+ const url=new URL(request.url),p=url.pathname,edition=url.searchParams.get('edition')==='comic'?'comic':'classic';
+ if(!p.startsWith('/api/')) return env.ASSETS.fetch(request);
  if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)return error('Anfrage nicht erlaubt.',403);
  try{
   if(p==='/api/health'&&request.method==='GET'){await env.DB.prepare('SELECT 1 AS ok FROM players LIMIT 1').first();return json({ok:true});}
@@ -47,7 +52,7 @@ export default {async fetch(request,env){
    return json({id,code:rawCode,revision:0,state:null,updatedAt:null},201);
   }
   const player=await authenticate(request,env);if(!player)return error('Spielercode ungültig.',401);
-  if(p==='/api/session')return json(session(player));
+  if(p==='/api/session')return json(session(player,edition));
   if(p==='/api/presence'){
    const now=Date.now();
    await env.DB.batch([env.DB.prepare('UPDATE players SET last_seen=? WHERE id=?').bind(now,player.id),env.DB.prepare('INSERT OR IGNORE INTO daily_activity (player_id,day) VALUES (?,?)').bind(player.id,day(now))]);
@@ -56,9 +61,14 @@ export default {async fetch(request,env){
   if(p==='/api/save'){
    const b=await body(request),encoded=safeState(b.state);
    if(!number(b.revision)||!encoded)return error('Spielstand ungültig oder zu groß.',400);
-   const now=Date.now(),r=await env.DB.prepare('UPDATE players SET state_json=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?').bind(encoded,now,player.id,b.revision).run();
-   if(!r.meta.changes)return error('Auf einem anderen Gerät wurde gespeichert.',409);
-   return json({revision:b.revision+1,updatedAt:now});
+   for(let attempt=0;attempt<3;attempt++){
+    const current=attempt===0?player:await authenticate(request,env);if(!current)return error('Spielercode ungültig.',401);
+    const all=slots(current);if(all[edition].revision!==b.revision)return error('Auf einem anderen Gerät wurde gespeichert.',409);
+    all[edition]={revision:b.revision+1,state:JSON.parse(encoded)};
+    const now=Date.now(),r=await env.DB.prepare('UPDATE players SET state_json=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?').bind(JSON.stringify(all),now,current.id,current.revision).run();
+    if(r.meta.changes)return json({revision:b.revision+1,updatedAt:now});
+   }
+   return error('Auf einem anderen Gerät wurde gespeichert.',409);
   }
   if(p==='/api/delete'){
    // Requires possession of the account code, plus explicit confirmation.

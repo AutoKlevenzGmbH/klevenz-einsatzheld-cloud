@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Auto Klevenz-Einsatzheld",
+  "name": "Auto Klevenz – Einsatzheld",
   "short_name": "Auto Klevenz",
-  "start_url": "./",
+  "start_url": "/",
   "scope": "./",
   "display": "fullscreen",
   "background_color": "#10191f",

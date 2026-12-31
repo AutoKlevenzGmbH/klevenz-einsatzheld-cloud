@@ -3,18 +3,20 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const source=fs.readFileSync(new URL('../public/account.js',import.meta.url),'utf8');
 const code='0123456789abcdef0123456789abcdef',id='test-account',state={career:{score:13,taler:800,tows:10,mainIndex:12,sideCount:1},checkpoint:null};
-function run(seed={},remote=null){
+function run(seed={},remote=null,pathname="/classic/"){
  const storage=new Map(Object.entries(seed)),els=new Map(),calls=[];
  const element=id=>{if(!els.has(id))els.set(id,{id,hidden:false,textContent:'',value:'',addEventListener(){},select(){}});return els.get(id);};
  const doc={hidden:false,getElementById:element,createElement:()=>({}),body:{appendChild(el){calls.push(el.src);el.onload?.();}},addEventListener(){}};
  const w={addEventListener(){}};
  const timers=[];
- const sand={document:doc,window:w,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},location:{reload(){}},navigator:{clipboard:{writeText:async()=>{}}},confirm:()=>true,setTimeout:fn=>{timers.push(fn);return timers.length;},clearTimeout(){},setInterval(){},fetch:async(url,opts)=>{calls.push({url,opts});let result=url.endsWith('register')?{id,code,revision:0,state:null}:url.endsWith('session')?{id,revision:remote?2:0,state:remote}:url.endsWith('save')?{revision:3}: {ok:true};return {ok:true,json:async()=>result};}};
+ const sand={document:doc,window:w,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},location:{pathname,reload(){}},navigator:{clipboard:{writeText:async()=>{}}},confirm:()=>true,setTimeout:fn=>{timers.push(fn);return timers.length;},clearTimeout(){},setInterval(){},fetch:async(url,opts)=>{calls.push({url,opts});let result=url.includes('/register?')?{id,code,revision:0,state:null}:url.includes('/session?')?{id,revision:remote?2:0,state:remote}:url.includes('/save?')?{revision:3}: {ok:true};return {ok:true,json:async()=>result};}};
  vm.runInNewContext(source,sand);
  return {storage,element,calls,w,timers};
 }
 const tick=()=>new Promise(r=>setImmediate(r));
-const a=run();await a.element('createAccount').onclick();assert.equal(a.storage.get('ak-cloud-code-v1'),code);assert.equal(a.element('accountCodePanel').hidden,false);a.element('accountPlay').onclick();assert(a.calls.includes('/game.js'));assert(a.element('accountGate').hidden);a.w.GameAccount.started();await tick();assert(a.calls.some(x=>x.url==='/api/presence'));
-a.storage.set('ak-towing-pro',JSON.stringify(state.career));await a.w.GameAccount.flush();assert(a.calls.some(x=>x.url==='/api/save'));
-const b=run({'ak-cloud-code-v1':code},state);await tick();await tick();assert.equal(JSON.parse(b.storage.get('ak-towing-pro')).score,13);assert(b.calls.includes('/game.js'));
+const a=run();await a.element('createAccount').onclick();assert.equal(a.storage.get('ak-cloud-code-v1'),code);assert.equal(a.element('accountCodePanel').hidden,false);a.element('accountPlay').onclick();assert(a.calls.includes('/classic/game.js'));assert(a.element('accountGate').hidden);a.w.GameAccount.started();await tick();assert(a.calls.some(x=>x.url==='/api/presence?edition=classic'));
+a.storage.set('ak-towing-pro',JSON.stringify(state.career));await a.w.GameAccount.flush();assert(a.calls.some(x=>x.url==='/api/save?edition=classic'));
+const b=run({'ak-cloud-code-v1':code},state);await tick();await tick();assert.equal(JSON.parse(b.storage.get('ak-towing-pro')).score,13);assert(b.calls.includes('/classic/game.js'));
 console.log('PASS client registration, display code, gated game initialization, presence, save, and cross-device restore');
+
+const c=run({'ak-cloud-code-v1':code,'ak-towing-pro':JSON.stringify(state.career)},null,'/comic/');await tick();await tick();assert(c.calls.includes('/comic/game.js'));assert.equal(c.storage.get('ak-comic-towing-pro'),undefined);assert.equal(JSON.parse(c.storage.get('ak-towing-pro')).score,13);console.log('PASS shared code, separate local editions');
