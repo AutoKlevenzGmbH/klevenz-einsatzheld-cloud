@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+for(const edition of ['classic','comic']){
+const html=readFileSync(new URL('../public/'+edition+'/index.html',import.meta.url),'utf8');
 const code=html.match(/<script>\s*\(function\(\)\{\s*var root=document.documentElement[\s\S]*?<\/script>/)[0].replace(/^<script>|<\/script>$/g,'');
 const w=new EventTarget(),d=new EventTarget(),vv=new EventTarget(),vars=new Map();let queue=[],changes=0;
 d.documentElement={style:{setProperty:(k,v)=>vars.set(k,v)}};
@@ -18,3 +19,5 @@ vv.scale=1;vv.width=390;vv.height=844;vv.offsetTop=0;w.dispatchEvent(new Event('
 w.dispatchEvent(new Event('pageshow'));flush();assert.equal(changes,5);
 assert(html.includes('black-translucent')&&html.includes('safe-area-inset-bottom')&&html.includes('pointer:coarse')&&html.includes('font-size:16px'));
 console.log('PASS viewport updates: toolbar, keyboard/panning, pinch guard, rotation, unchanged size; safe area and Apple metadata.');
+
+}
