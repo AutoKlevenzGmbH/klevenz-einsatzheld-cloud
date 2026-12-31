@@ -1,7 +1,0 @@
-{
- "name": "klevenz-einsatzheld",
- "main": "src/worker.js",
- "compatibility_date": "2026-12-30",
- "assets": {"directory":"./public","binding":"ASSETS","run_worker_first":true},
- "d1_databases": [{"binding":"DB","database_name":"klevenz-einsatzheld-db","database_id":"8e6d4396-332c-4c74-8d7d-5f1108b25324"}]
-}
