@@ -1,7 +1,7 @@
 
 'use strict';
 // Bump the version and adjust the short release note for each new build.
-const GAME_RELEASE={version:'2.0.6',note:'Neue Fahrerkarriere, geheimnisvolle Auto Klevenz-Legende mit goldenem Alleskönner, Sonderauftrag Chef und erweiterte Hubbrillen-Fahrzeugwahl.'};
+const GAME_RELEASE={version:'2.0.7',note:'E-Mail-Anmeldung mit gemeinsamem Spielstand, größere Entfernung zwischen den Stützpunkten und neuer Comic-Kranwagen.'};
 const GAME_VERSION_KEY='ak-comic-pro-last-played-version';
 function compareGameVersions(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d);}return 0;}
 function detectGameUpdate(){try{
@@ -84,7 +84,7 @@ for(const [id,town] of Object.entries(depotTowns)){
  for(const u of [-100,-50,0,50,100])for(const v of [-40,20,90,160]){
  const [px,py]=point(u,v);let edge=Math.min(px-bounds[0],bounds[2]-px,py-bounds[1],bounds[3]-py);
  score=Math.min(score,clearanceAt(px,py),edge-12);}
- const ex=point(54,-10),gatePt=point(0,-95);const exitClear=clearanceAt(ex[0],ex[1]);const gateTown=Math.min(...Object.values(nodes).filter(n=>n[2]).map(n=>Math.hypot(n[0]-gatePt[0],n[1]-gatePt[1])));score-=d*.065;for(const old of Object.values(depotSites)){let separation=Math.hypot(x-old.x,y-old.y);if(separation<300)score-=150+(300-separation)*2;} if(exitClear<40)score-=150+(40-exitClear)*5;if(gateTown<105)score-=120+(105-gateTown)*3; if(!best||score>best.score)best={score,x,y,rot,point,d};
+ const ex=point(54,-10),gatePt=point(0,-95);const exitClear=clearanceAt(ex[0],ex[1]);const gateTown=Math.min(...Object.values(nodes).filter(n=>n[2]).map(n=>Math.hypot(n[0]-gatePt[0],n[1]-gatePt[1])));score-=d*.065;if(id==='depotK')score-=Math.max(0,1640-y)*.85;if(id==='depotS')score-=Math.max(0,y-1000)*.85;for(const [oldId,old] of Object.entries(depotSites)){let separation=Math.hypot(x-old.x,y-old.y);const minSep=id==='depotS'&&oldId==='depotK'?830:500;if(separation<minSep)score-=250+(minSep-separation)*3;} if(exitClear<40)score-=150+(40-exitClear)*5;if(gateTown<105)score-=120+(105-gateTown)*3; if(!best||score>best.score)best={score,x,y,rot,point,d};
  }
  const {x,y,rot,point}=best,gate=id+'Gate',exit=id+'Exit';
  nodes[id]=[x,y,''];nodes[gate]=point(0,-95);nodes[exit]=point(54,-10);
@@ -208,7 +208,7 @@ function trafficIndex(color){
 }
 // Original orthographic comic artwork, isolated sprites. Geometry remains in world units.
 const extremeArt={};
-for(const name of ['pickup-yellow','pickup-silver','car-dark','car-red','car-blue','car-white','flat-yellow','flat-silver','flat-gold','roof-red','roof-brown','roof-gray','roof-industrial','tree-one','tree-two','garden','hedge','recovery-wheel','recovery-wheel-yard']){
+for(const name of ['pickup-yellow','pickup-silver','car-dark','car-red','car-blue','car-white','flat-yellow','flat-silver','flat-gold','crane-atlas','roof-red','roof-brown','roof-gray','roof-industrial','tree-one','tree-two','garden','hedge','recovery-wheel','recovery-wheel-yard']){
  const img=new Image();extremeArt[name]=img;img.src='/extreme/'+name+'.webp';
 }
 function extremeSprite(g,id,x,y,w,h){const img=extremeArt[id];if(!img?.complete||!img.naturalWidth)return false;g.drawImage(img,x,y,w,h);return true;}
@@ -295,12 +295,26 @@ function cabLettering(g,x,y,h,ink='#201b0d'){
 }
 // Strictly orthographic vehicle art, with a symmetric roof silhouette.
 function goldMetal(g,x0,y0,x1,y1){const p=g.createLinearGradient(x0,y0,x1,y1);for(const [v,c] of [[0,'#80500c'],[.16,'#d59a22'],[.31,'#fff0a2'],[.42,'#e6ad2d'],[.61,'#b67a15'],[.79,'#ffde65'],[1,'#93600d']])p.addColorStop(v,c);return p;}
+function drawCraneSprite(g,silver,legend,x,y,w,h){
+ const img=typeof extremeArt!=='undefined'?extremeArt['crane-atlas']:null;
+ if(!img?.complete||!img.naturalWidth)return false;
+ const row=legend?2:silver?1:0,sh=img.naturalHeight/3;
+ g.drawImage(img,0,row*sh,img.naturalWidth,sh,x,y,w,h);
+ return true;
+}
 function drawDetailedTruck(g,x,y,a,type,loaded,color,scale,silver,mark,legend=false){
  if(!['flatbed','crane','heavy','service'].includes(type))return false;
  const L=type==='heavy'?92:type==='service'?58:81,H=type==='heavy'?36:type==='service'?27:31,B=-L/2,F=L/2,T=-H/2;
  const cab=type==='service'?L-4:26,cs=F-cab,accent=legend?'#dca12a':silver?'#e91948':'#ffc112',paintBase=silver?'#cdd5d9':'#ffce17';
  g.save();g.translate(x,y);g.rotate(a);g.scale(scale,scale);const paint=legend?goldMetal(g,0,T,0,-T):paintBase;
  round(g,B+3,T+4,L,H,5,'#16262e56');
+ if(type==='crane'&&drawCraneSprite(g,silver,legend,B,T,L,H)){
+  if(!loaded)platformBadge(g,mark,B+20,T+H*.78,L*.34,H*.19);
+  cabLettering(g,F-21,0,H);
+  if(loaded)drawCar(g,B+23,0,Math.PI,color,.86);
+  if(Math.floor(performance.now()/210)%2===0)for(let yy of [-H*.26,H*.26])circle(g,F-27,yy,4.6,'#ffb3006d');
+  g.restore();return true;
+ }
  if(type==='flatbed'&&extremeSprite(g,legend?'flat-gold':silver?'flat-silver':'flat-yellow',B,T,L,H)){
   if(!loaded)platformBrand(g,type,false,L,H,mark);
   cabLettering(g,F-21,0,H);
@@ -1866,8 +1880,14 @@ function saveCheckpoint(explicit=false){
   // Restart interrupted loading/unloading from a safe, repeatable checkpoint.
   if(active.stage==='recover')active.stage='scene';
   if(active.stage==='unload')active.stage='return';
-  localStorage.setItem(checkpointKey,JSON.stringify({version:1,mainIndex,score,sideCount,manual:explicitGameSave,active}));return true;
+  localStorage.setItem(checkpointKey,JSON.stringify({version:1,mapLayout:2,mainIndex,score,sideCount,manual:explicitGameSave,active}));return true;
  }catch{return false;}
+}
+function revisedMapPosition(p){
+ if(!savedPosition(p))return p;
+ let best=null,dist=Infinity;
+ for(const e of endpoints){if(!pointOpen(e.A[0],e.A[1])||!pointOpen(e.B[0],e.B[1]))continue;const dx=e.B[0]-e.A[0],dy=e.B[1]-e.A[1],t=Math.max(0,Math.min(1,((p.x-e.A[0])*dx+(p.y-e.A[1])*dy)/(dx*dx+dy*dy||1))),x=e.A[0]+t*dx,y=e.A[1]+t*dy,d=Math.hypot(x-p.x,y-p.y);if(d<dist){dist=d;best={...p,x,y};}}
+ return best&&dist>32?best:p;
 }
 function restoreCheckpoint(){
  let cp;try{cp=JSON.parse(localStorage.getItem(checkpointKey)||'null');}catch{return false;}
@@ -1878,7 +1898,7 @@ function restoreCheckpoint(){
  const f=fleetEntry(a.truck),prev=normalizeSuspended(a.suspended);
  if((['drive','scene','return'].includes(a.stage)&&!f)||(a.side&&!prev))return false;
  job=a.job;stage=a.stage;truck=f;selected=fleetEntry(a.selected)?.id||null;
- player={x:a.position.x,y:a.position.y,a:a.position.a,vx:0,vy:0};view.x=player.x;view.y=player.y;
+ const pos=cp.mapLayout===2?a.position:revisedMapPosition(a.position);if(prev&&cp.mapLayout!==2)prev.position=revisedMapPosition(prev.position);player={x:pos.x,y:pos.y,a:pos.a,vx:0,vy:0};view.x=player.x;view.y=player.y;
  penalty=Math.max(0,Number(a.penalty)||0);side=!!a.side;suspended=prev;sideOffered=!!a.sideOffered;driveSeconds=Math.max(0,Number(a.driveSeconds)||0);
  damage=Math.max(0,Number(a.damage)||0);trafficViolations=Math.max(0,Number(a.trafficViolations)||0);tripMove=Math.max(0,Number(a.tripMove)||0);bossSent=!!a.bossSent;activeDispatcher=Number.isInteger(a.activeDispatcher)?a.activeDispatcher:mainDispatcher;amber=!!a.amber;
  signedSpeed=0;routeAt=0;paused=true;explicitGameSave=!!cp.manual;restoredMission=true;updateUI();$('amber').classList.toggle('active',amber);$('compactAmber').setAttribute('aria-pressed',String(amber));return true;
@@ -1917,7 +1937,7 @@ function confirmNewCareer(){
 }
 function returningGameMenu(){
  const hasSave=returningPlayer||restoredMission||hasCareerProgress();
- openModal('<div class="eyebrow">Auto Klevenz · v2.0.6</div><h2>'+(hasSave?'Willkommen zurück!':'Willkommen bei Auto Klevenz!')+'</h2><p>Wähle, wie du spielen möchtest. <strong>Je jünger du bist, desto einfacher ist das Spiel.</strong> Deine Altersgruppe bestimmt die Fahrhilfe, die Quizfragen und die Bedienung.</p>'+(hasSave?'<div class="result"><div><span>Auto Klevenz-Taler</span><b>'+taler.toLocaleString('de-DE')+'</b></div><div><span>Einsätze</span><b>'+score+'</b></div></div>'+(restoredMission&&job?'<div class="field"><span>Aktueller Auftrag</span><strong>'+job.title+'</strong></div>':''):'')+'<button id="resumeSaved" class="primary" '+(!hasSave?'disabled':'')+'>Spielstand fortsetzen</button><button id="newGame" class="'+(hasSave?'secondary':'primary')+'">Neues Spiel</button>'+(!hasSave?'<small class="companyNotice">Auf diesem Gerät ist noch kein Spielstand vorhanden.</small>':'')+'<p class="companyNotice">Deine Altersgruppe wählst du im nächsten Schritt. Ein neues Spiel löscht deinen bisherigen Spielstand erst nach Bestätigung.</p>');
+ openModal('<div class="eyebrow">Auto Klevenz · v2.0.7</div><h2>'+(hasSave?'Willkommen zurück!':'Willkommen bei Auto Klevenz!')+'</h2><p>Wähle, wie du spielen möchtest. <strong>Je jünger du bist, desto einfacher ist das Spiel.</strong> Deine Altersgruppe bestimmt die Fahrhilfe, die Quizfragen und die Bedienung.</p>'+(hasSave?'<div class="result"><div><span>Auto Klevenz-Taler</span><b>'+taler.toLocaleString('de-DE')+'</b></div><div><span>Einsätze</span><b>'+score+'</b></div></div>'+(restoredMission&&job?'<div class="field"><span>Aktueller Auftrag</span><strong>'+job.title+'</strong></div>':''):'')+'<button id="resumeSaved" class="primary" '+(!hasSave?'disabled':'')+'>Spielstand fortsetzen</button><button id="newGame" class="'+(hasSave?'secondary':'primary')+'">Neues Spiel</button>'+(!hasSave?'<small class="companyNotice">Auf diesem Gerät ist noch kein Spielstand vorhanden.</small>':'')+'<p class="companyNotice">Deine Altersgruppe wählst du im nächsten Schritt. Ein neues Spiel löscht deinen bisherigen Spielstand erst nach Bestätigung.</p>');
  $('resumeSaved').onclick=()=>{if(hasSave)agePrompt(continueSavedGame,false,true);};
  $('newGame').onclick=()=>hasSave?confirmNewCareer():resetAndStartNewGame();if(window.GameAccount){const b=document.createElement('button');b.textContent='Spielerkonto · Code anzeigen';b.className='secondary';b.onclick=()=>window.GameAccount.manage();$('modal').appendChild(b);}
 }
