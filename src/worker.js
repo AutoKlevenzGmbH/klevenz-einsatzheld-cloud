@@ -26,7 +26,7 @@ function safeState(s){
 function session(player){return {id:player.id,revision:player.revision,state:player.state_json?JSON.parse(player.state_json):null,updatedAt:player.updated_at};}
 export default {async fetch(request,env){
  const url=new URL(request.url),p=url.pathname;
- if(!p.startsWith('/api/')){if(p==='/admin'||p==='/admin/')return Response.redirect(new URL('/admin.html',url),302);return env.ASSETS.fetch(request);}
+ if(!p.startsWith('/api/')) return env.ASSETS.fetch(request);
  if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)return error('Anfrage nicht erlaubt.',403);
  try{
   if(p==='/api/health'&&request.method==='GET'){await env.DB.prepare('SELECT 1 AS ok FROM players LIMIT 1').first();return json({ok:true});}
