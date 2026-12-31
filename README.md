@@ -49,3 +49,5 @@ Version 0.9.30: Die silbernen Fahrzeuge der roten Stützpunkte haben Comic-Fahrz
 Version 0.9.31: Eigenständiger Lkw mit sichtbarer Hubbrille hinter dem Schwerlast-Abschleppwagen, visuelle Nachführung in Kurven und angepasste Kamera. Die Kollisions-/Fahrphysik bleibt die des Abschleppers.
 
 Version 0.9.32: Safari-Viewport mit dynamischen Browserleisten, Safe Areas, Querformat auch auf Touch-Tablets, kleinere HUD-Elemente, scrollbare Dialoge und Hinweis auf Home-Bildschirm bei nicht verfügbarem Vollbild. Keine DB-Schemaänderung. Bei bestehendem Deployment genügt der Austausch von public/index.html, public/game.js und public/sw.js.
+
+Neu 2.0.8: Gemeinsamer Ton-Schalter für beide Versionen im Versionsmenü, Ladebildschirm, HUD und Pausenmenü. Alle Audiokanäle werden sofort stummgeschaltet; die Einstellung bleibt lokal gespeichert. Einzelne Ton-Einstellungen bleiben erhalten. Classic Build 0.9.34, Comic Build 2.0.8. Worker und Datenbank unverändert.
