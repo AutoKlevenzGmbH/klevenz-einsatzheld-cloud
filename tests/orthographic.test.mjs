@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const s=fs.readFileSync(new URL('../public/comic/game.js',import.meta.url),'utf8');
+const range=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+a.length));
+const truck=range('function drawDetailedTruck(', 'function drawTruck(');
+const car=range('function drawCar(', 'function drawLorryTop(');
+const roof=range('function roofBuilding(', 'function detailedTree(');
+const depot=range('function drawDepot(', 'function locationOf(');
+assert(!truck.includes('vehicleAtlas'));assert(!car.includes('drawTrafficSprite('));
+assert(!roof.includes('spriteTile('));assert(depot.includes('roofBuilding(g,x-82,y-12'));
+assert(truck.includes('g.rotate(a)'));assert(truck.includes('platformBrand(g,type,false,L,H,mark)'));
+assert(truck.includes("if(loaded&&type!=='heavy'&&type!=='service')drawCar"));
+assert(s.includes('function drawHeavyTow'));assert(s.includes('SEITENANSICHT · HUBBRILLE'));
+assert(s.includes("version:'1.0.8'"));
+console.log('PASS orthographic drive art, roof-only buildings, original platform badge, recovery side view and heavy articulation retained.');

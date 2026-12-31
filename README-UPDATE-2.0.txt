@@ -1,15 +1,19 @@
-AUTO KLEVENZ – EINSATZHELD | DOPPELVERSION 2.0.2
+AUTO KLEVENZ – EINSATZHELD | DOPPELVERSION 2.0.4
 
 1. ZIP entpacken. In GitHub Desktop das bestehende Cloudflare-Repository öffnen.
 2. Inhalt (public, src, tests, wrangler.jsonc, package.json, schema.sql, README) in dessen Hauptordner kopieren und Dateien ersetzen. Den .git-Ordner nicht löschen!
-3. Commit: Update 2.0.2 - Schwerlast Draufsicht und Zoom
+3. Commit: Update 2.0.4 - Senkrechte Draufsicht
 4. Push origin. Cloudflare Deploy grün abwarten.
 5. Unter https://klevenz-einsatzheld-cloud.dennisselecta.workers.dev/ beide Versionen starten.
 
 Vor dem Update vorhandenes Repo sichern. D1-Bindung und ADMIN_TOKEN bleiben unverändert. Kein SQL-Update notwendig: alte Classic-Spielstände werden automatisch im vorhandenen Datenbankfeld erhalten, Comic hat einen separaten Speicher. Der gemeinsame Spielercode bleibt. Admin-Statistik zählt weiterhin Spielerkonten.
 
-Prüfung: Mit bisherigem Code Classic öffnen, Spielstand prüfen, Comic neu starten und danach Classic wieder öffnen. Alte Version: Build 0.9.32, Comic: Build 1.0.6. Neue Versionen wurden lokal getestet, Live-Deploy und Safari/Android bitte am Gerät prüfen.
+Prüfung: Mit bisherigem Code Classic öffnen, Spielstand prüfen, Comic neu starten und danach Classic wieder öffnen. Alte Version: Build 0.9.33, Comic: Build 1.0.8. Neue Versionen wurden lokal getestet, Live-Deploy und Safari/Android bitte am Gerät prüfen.
 
 Zoom-Update: Comic-Fahrkamera 14 % weiter herausgezoomt, Classic unverändert. Bereits vorhandene Worker-Datei nicht ersetzen, wenn nur das Zoom-Paket verwendet wird.
 
-Neu 2.0.2: Lkw-Dachansicht passend zur Fahrkamera; Hubbrille mit festem Vorderachspunkt, gerade Ausrichtung auf gerader Strecke und Knickwinkel in Kurven. Beide Bergungsansichten werden live gezeichnet (Draufsicht + Seitenansicht); Classic und Worker bleiben unverändert.
+Neu 2.0.3: Lkw-Dachansicht passend zur Fahrkamera; Hubbrille mit festem Vorderachspunkt, gerade Ausrichtung auf gerader Strecke und Knickwinkel in Kurven. Beide Bergungsansichten werden live gezeichnet (Draufsicht + Seitenansicht); Classic und Worker bleiben unverändert.
+
+Neu 2.0.3: Safari-Viewport-Ereignis in Comic korrigiert, iPhone/iPad Canvas-Auflösung begrenzt, 30 FPS Zielrate, Joystick-Fallback und Safe-Area-Layout. Echte Hardware bitte testen. Worker, Datenbank und Spielstände unverändert.
+
+Neu 2.0.4: Comic-Fahransicht mit senkrechter Dachprojektion, keine perspektivischen Fahrzeug- oder Fassaden-Sprites während der Fahrt. Comic-Bergungsbilder, Spielstände, Worker und D1 bleiben erhalten.

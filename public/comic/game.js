@@ -1,7 +1,7 @@
 
 'use strict';
 // Bump the version and adjust the short release note for each new build.
-const GAME_RELEASE={version:'1.0.6',note:'Schwerlast: Lkw in passender Draufsicht, gerade hinter der Hubbrille und mit Kurvenwinkel; neue Bergungsansicht. Die weiter herausgezoomte Kamera bleibt erhalten.'};
+const GAME_RELEASE={version:'1.0.8',note:'Echte senkrechte Draufsicht: Fahrzeuge, Häuser und Betriebshöfe von oben. Bergungsanimationen und Safari-Vollbildanpassungen bleiben erhalten.'};
 const GAME_VERSION_KEY='ak-comic-pro-last-played-version';
 function compareGameVersions(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d);}return 0;}
 function detectGameUpdate(){try{
@@ -195,7 +195,7 @@ function trafficIndex(color){
  if(Math.max(r,g,b)<90)return 3;if(r>g*1.22&&r>b*1.15)return 0;if(b>r*1.14&&b>g*1.02)return 1;if(g>r*1.13&&b>r*1.05)return 5;return 2;
 }
 function drawCar(g,x,y,a,color,scale=1,kind='car'){
- if(drawTrafficSprite(g,kind==='van'?4:trafficIndex(color),x,y,a,scale,44,22))return;
+ // Driving view: exact roof projection, never a side/angled traffic sprite.
  g.save();g.translate(x,y);g.rotate(a);g.scale(scale,scale);
  round(g,-21+3,-11+4,45,24,7,'#15212666');
  for(let n of [-15,10]){round(g,n,-12,9,5,2,'#141a1e');round(g,n,7,9,5,2,'#141a1e');}
@@ -273,23 +273,68 @@ function platformBrand(g,type,loaded,lng,h,mark){if(!['flatbed','crane'].include
 function cabLettering(g,x,y,h,ink='#201b0d'){
  g.save();g.translate(x,y);g.rotate(Math.PI/2);tx(g,'AUTO',0,-1.7,ink,h*.086,900);tx(g,'KLEVENZ',0,1.8,ink,h*.090,900);g.restore();
 }
+// Strictly orthographic vehicle art, with a symmetric roof silhouette.
 function drawDetailedTruck(g,x,y,a,type,loaded,color,scale,silver,mark){
- if(!vehicleAtlas.complete||!vehicleAtlas.naturalWidth)return false;
- const idx=['flatbed','crane','heavy','service'].indexOf(type);if(idx<0)return false;
- const sw=vehicleAtlas.naturalWidth/4,sh=vehicleAtlas.naturalHeight/2,lng=type==='heavy'?92:type==='service'?58:81,h=lng*.51;
- // fixed crop aligns front bumper, rear drawbar and vehicle centre to simulation coordinates
+ if(!['flatbed','crane','heavy','service'].includes(type))return false;
+ const L=type==='heavy'?92:type==='service'?58:81,H=type==='heavy'?36:type==='service'?27:31,B=-L/2,F=L/2,T=-H/2;
+ const cab=type==='service'?L-4:26,cs=F-cab,accent=silver?'#e91948':'#ffc112',paint=silver?'#cdd5d9':'#ffce17';
  g.save();g.translate(x,y);g.rotate(a);g.scale(scale,scale);
- g.drawImage(vehicleAtlas,(idx+.018)*sw,(silver?1:0)*sh+sh*.29,sw*.964,sh*.56,-lng/2,-h/2,lng,h);
- platformBrand(g,type,loaded,lng,h,mark);
- if(loaded&&type!=='heavy'&&type!=='service')drawCar(g,-lng*.19,0,Math.PI,color,.86);
- cabLettering(g,type==='service'?-lng*.18:lng*.29,0,h,silver?'#1b2529':'#201b0d');
- if(Math.floor(performance.now()/210)%2===0){let px=lng*.17;circle(g,px,-h*.23,5,'#ffc50060');circle(g,px,h*.23,5,'#ffc50060');circle(g,px,-h*.23,2.4,'#fff0a1');circle(g,px,h*.23,2.4,'#fff0a1');}
+ round(g,B+3,T+4,L,H,5,'#16262e56');
+ // Tires have identical profiles on both sides, viewed from the roof vertically.
+ for(const ax of type==='heavy'?[B+12,B+26,F-13]:[B+12,F-13]){
+  for(const yy of [T-2,-T-3]){round(g,ax-5,yy,10,5,2,'#141a20');rect(g,ax-2,yy+1,4,3,'#454e52');}
+ }
+ round(g,B,T,L,H,4,'#202d34');
+ const metal=g.createLinearGradient(0,T,0,-T);metal.addColorStop(0,'#89969c');metal.addColorStop(.15,'#d7e0e1');metal.addColorStop(.5,'#bac7ca');metal.addColorStop(.85,'#d7e0e1');metal.addColorStop(1,'#89969c');
+ if(type!=='service'){
+  // Flat bed and tackle, rendered horizontally with no exposed side face.
+  round(g,B+2,T+2,cs-B-3,H-4,2,metal);
+  for(const yy of [T+2,-T-4]){rect(g,B+1,yy,cs-B-2,2,accent);}
+  if(type==='heavy'){
+   round(g,B+4,T+4,cs-B-7,H-8,3,'#53636b');
+   for(let q=B+8;q<cs-4;q+=9){line(g,[[q,T+5],[q,-T-5]],'#7f8e93',1); }
+   round(g,B+9,-6,cs-B-15,12,2,'#26363e');
+   line(g,[[B+6,0],[cs-5,0]],'#aeb9bd',5);round(g,B+5,-12,5,24,1,'#454b50');rect(g,B+3,-12,6,3,accent);rect(g,B+3,9,6,3,accent);
+  }else{
+   for(let q=B+5;q<cs-3;q+=5){line(g,[[q,T+4],[q,-T-4]],'#78878b',.65);line(g,[[q+1,T+4],[q+1,-T-4]],'#e4edeb',.55);}
+   for(let q=B+5;q<cs-4;q+=3){circle(g,q,T+5,.65,'#53646b');circle(g,q,-T-5,.65,'#53646b');}
+   if(type==='crane'){
+    round(g,cs-12,T+3,10,H-6,2,'#48555b');
+    circle(g,cs-7,0,6,'#29393e');circle(g,cs-7,0,4,accent);
+    line(g,[[cs-7,0],[B+12,0]],'#2a353d',7);
+    line(g,[[cs-7,0],[B+12,0]],accent,4);
+    line(g,[[B+13,0],[B+7,0]],'#56646b',2);
+   }
+   if(!loaded)platformBrand(g,type,false,L,H,mark);
+  }
+  rect(g,B,T+3,2,5,'#e34136');rect(g,B,-T-8,2,5,'#e34136');
+ }else{
+  round(g,B+2,T+2,L-4,H-4,3,paint);
+  round(g,B+6,T+5,L-26,H-10,2,silver?'#acb8bb':'#eab912');
+ }
+ const cp=type==='service'?F-23:cs;
+ // Roof, windshield, hood and mirrors. No doors, grille or lateral side face.
+ round(g,cp,T+1,F-cp-1,H-2,4,paint);
+ const roof=g.createLinearGradient(0,T+2,0,-T-2);
+ roof.addColorStop(0,silver?'#aab7bf':'#dfaa10');roof.addColorStop(.22,silver?'#eff4f5':'#ffe06a');roof.addColorStop(.78,silver?'#eff4f5':'#ffe06a');roof.addColorStop(1,silver?'#aab7bf':'#dfaa10');
+ round(g,cp+2,T+3,F-cp-12,H-6,2,roof);
+ round(g,F-12,T+3,6,H-6,1.8,'#264553');
+ line(g,[[F-9,T+5],[F-9,-T-5]],'#a4c4cf',.75);
+ round(g,F-5,T+2,4,H-4,1.5,paint);
+ for(const yy of [T+3,-T-7])rect(g,F-3,yy,2.4,4,'#fff6d0');
+ for(const yy of [T-3,-T+1])round(g,F-14,yy,5,3,1,'#26323a');
+ cabLettering(g,cp+7,0,H,'#19252b');
+ const flash=Math.floor(performance.now()/210)%2===0;
+ round(g,cp-1,-H*.33,3,H*.66,1.5,'#27353e');
+ for(const yy of [-H*.26,H*.26]){if(flash)circle(g,cp+.5,yy,4.6,'#ffb3004d');circle(g,cp+.5,yy,2.2,flash?'#fff4ba':'#c99018');}
+ if(loaded&&type!=='heavy'&&type!=='service')drawCar(g,B+23,0,Math.PI,color,.86);
  g.restore();return true;
 }
 function drawTruck(g,x,y,a,type='flatbed',loaded=false,color='#d95d49',scale=1,base=null,legend=false){let silver=isSilverBase(base||job?.home),body=legend?'#202629':silver?'#b8c2c7':'#ffcb13',highlight=legend?'#242c30':silver?'#e1e6e8':'#ffca12',stripe=legend?'#dca927':silver?'#ed1649':'#ffcb16',mark=legend?logo:silver?logoRed:logo;if(!legend&&drawDetailedTruck(g,x,y,a,type,loaded,color,scale,silver,mark))return;g.save();g.translate(x,y);g.rotate(a);g.scale(scale,scale);let lng=type==='heavy'?92:type==='service'?58:81,hw=type==='heavy'?18:15,back=-lng/2,front=lng/2;round(g,back+3,-hw+3,lng,hw*2+4,6,'#12252c55');for(let p of [back+8,front-20]){round(g,p,-hw-3,13,7,2,'#18262c');round(g,p,hw-4,13,7,2,'#18262c');}if(type==='service'){round(g,back,-hw,lng,hw*2,5,body);round(g,front-20,-hw+2,12,hw*2-4,3,'#426574');rect(g,back+8,-hw+4,24,hw*2-8,highlight);}
 else {round(g,back,-hw,lng-22,hw*2,3,'#394951');rect(g,back+2,-hw+3,lng-27,hw*2-6,'#9eabaa');for(let i=back+5;i<front-24;i+=6)line(g,[[i,-hw+4],[i,hw-4]],'#788a8e',1);rect(g,back,-hw,lng-22,3,stripe);rect(g,back,hw-3,lng-22,3,stripe);round(g,front-25,-hw,25,hw*2,5,highlight);round(g,front-17,-hw+2,10,hw*2-4,3,'#527989');if(type==='crane'){line(g,[[front-29,0],[back+8,-2]],'#263e48',9);line(g,[[front-29,0],[back+8,-2]],'#f5bd13',5);circle(g,front-29,0,6,'#b59216');}if(type==='heavy'){round(g,back+2,-hw+4,22,hw*2-8,3,'#415662');line(g,[[back+4,0],[front-28,0]],'#ffca16',7);}platformBrand(g,type,loaded,lng,hw*2,mark);if(loaded&&type!=='heavy')drawCar(g,back+23,0,Math.PI,color,.86);}
 cabLettering(g,front-20,0,hw*2,legend?'#f7d45c':'#24221a');rect(g,front-2,-hw+3,3,6,'#fff5b9');rect(g,front-2,hw-9,3,6,'#fff5b9');let flash=Math.floor(performance.now()/220)%2===0;circle(g,front-25,-hw+3,2.7,flash?'#fff5a9':'#ba960d');circle(g,front-25,hw-3,2.7,flash?'#fff5a9':'#ba960d');g.restore();}
-const background=document.createElement('canvas');background.width=Math.round(W*1.10);background.height=Math.round(H*1.10);
+const appleMobile=isAppleTouchDevice();
+const background=document.createElement('canvas');const baseScale=appleMobile?.72:1.10;background.width=Math.round(W*baseScale);background.height=Math.round(H*baseScale);
 const bg=background.getContext('2d');bg.scale(background.width/W,background.height/H);
 const sceneBuildings=[],sceneTrees=[];
 function roadWidth(type){return type==='Hofzufahrt'?44:type==='Kreisel'?48:['A5','A6'].includes(type)?116:type==='B3'?92:type==='Ortsstraße'?58:76;}
@@ -313,19 +358,28 @@ function spriteTile(g,col,row,x,y,w,h){
 }
 function roofBuilding(g,x,y,w,h,story,roof,industrial=false){
  const shadow=story*3+5;
- round(g,x+shadow,y+shadow,w+4,h+4,3,'#22291d55');
- round(g,x-2,y-2,w+4,h+4,2,'#b3a995');
+ round(g,x+shadow,y+shadow,w+3,h+3,2,'#15251c4d');
+ round(g,x-1,y-1,w+2,h+2,1.7,'#3f433d');
  if(industrial){
-  rect(g,x,y,w,h,'#727f81');
-  for(let i=2;i<w;i+=4)line(g,[[x+i,y+1],[x+i,y+h-1]],i%8===2?'#b4bfc0':'#788486',.8);
-  rect(g,x+4,y+h*.45,w-8,3,'#465860');return;
+  round(g,x,y,w,h,1.2,'#8e9da0');
+  for(let i=2;i<w;i+=3){line(g,[[x+i,y+1],[x+i,y+h-1]],'#576970',.7);line(g,[[x+i+.7,y+1],[x+i+.7,y+h-1]],'#c8d0d0',.6);}
+  for(let i=5;i<w-6;i+=w/3){rect(g,x+i,y+h*.35,w*.12,h*.18,'#3d515a');rect(g,x+i+.8,y+h*.35+.8,w*.12-1.6,h*.18-1.6,'#a9ccd1');}
+  return;
  }
- if(spriteTile(g,roof,0,x-w*.12,y-h*.12,w*1.24,h*1.24))return;
- let tones=[['#c67a4c','#8c4c35'],['# ab6242'.replace(' ',''),'#693b2e'],['#778083','#4b555d']][roof]||['#c67a4c','#8c4c35'];
+ const tones=[['#c8784a','#965436','#e1a071'],['#b06849','#80412f','#d2936f'],['#929a9d','#5f6b70','#c0c6c6']][roof]||['#c8784a','#965436','#e1a071'];
+ // Ridge lies across the exact centre of the plan: no walls or facades.
  rect(g,x,y,w,h/2,tones[0]);rect(g,x,y+h/2,w,h/2,tones[1]);
- for(let r=3;r<h;r+=3){line(g,[[x+1,y+r],[x+w-1,y+r]],'#452e2855',.7);for(let col=(r%2?3:1);col<w;col+=5)rect(g,x+col,y+r,1,2.4,'#352f2736');}
- line(g,[[x+1,y+h/2],[x+w-1,y+h/2]],'#efb79a',1.4);
- rect(g,x+w*.68,y+h*.2,5,7,'#ede7d4');rect(g,x+w*.68+1,y+h*.2+1,3,5,'#4e6873');
+ for(let row=2;row<h;row+=2.6){
+  const shift=Math.floor(row/2.6)%2?2:0;
+  line(g,[[x+.5,y+row],[x+w-.5,y+row]],'#422b2c65',.65);
+  for(let col=2+shift;col<w-1;col+=3.8){line(g,[[x+col,y+row-2],[x+col,y+row]],'#573c2b65',.6);rect(g,x+col+.4,y+row-1.8,1.3,1,'#ffffff24');}
+ }
+ line(g,[[x+1,y+h/2],[x+w-1,y+h/2]],'#603c2b',2);
+ line(g,[[x+1,y+h/2-.65],[x+w-1,y+h/2-.65]],tones[2],.85);
+ for(const sx of [x+w*.21,x+w*.68]){
+  let sy=y+h*.21;round(g,sx,sy,w*.16,h*.16,1,'#475761');rect(g,sx+.8,sy+.8,w*.16-1.6,h*.16-1.6,'#93b7c8');
+ }
+ let cx=x+w*.68,cy=y+h*.65;rect(g,cx+2,cy+2,4,5,'#15231d55');round(g,cx,cy,4,5,.65,'#ded4c5');rect(g,cx+1,cy+1,2,3,'#473930');
 }
 function detailedTree(g,x,y,r){
  circle(g,x+r*.43,y+r*.48,r*.96,'#162a2352');
@@ -423,7 +477,7 @@ renderBase();
 sceneryAtlas.onload=()=>{sceneryReady=true;renderBase();};
 sceneryAtlas.src='/comic-map.webp';
 
-function drawDepot(g,d,base){g.save();g.translate(d.x,d.y);g.rotate(d.rot||0);const x=0,y=52,accent=isSilverBase(base)?'#e51948':'#ffcb14',mark=isSilverBase(base)?logoRed:logo;round(g,-93,-38,187,207,8,'#a7a5a0');for(let px=-90;px<94;px+=8)for(let py=-35;py<166;py+=7)rect(g,px,py,7,6,'#b3b0aa');line(g,[[-80,-37],[-20,-37]],'#596470',3);line(g,[[25,-37],[90,-37]],'#596470',3);line(g,[[54,-10],[32,-40],[0,-95]],'#ffdd5f',2,[5,6]);tx(g,'EINFAHRT',-38,-25,'#25323b',9,900);tx(g,'AUSFAHRT',58,-28,'#25323b',9,900);round(g,31,-22,46,26,4,'#627b68');line(g,[[54,0],[54,-13],[48,-7],[54,-13],[60,-7]],'#e4f2dc',2);round(g,x-83,y+20,166,91,7,'#a6a39a');for(let px=x-80;px<x+82;px+=7)for(let py=y+22;py<y+109;py+=6)rect(g,px+(Math.floor(py/6)%2)*2,py,6,5,'#b3b0a7');spriteTile(g,3,0,x-82,y-3,164,85);rect(g,x-72,y+29,144,31,'#334b58');rect(g,x-72,y+29,144,18,'#18262d');rect(g,x-72,y+29,5,18,accent);rect(g,x+67,y+29,5,18,accent);if(mark.complete&&mark.naturalWidth)g.drawImage(mark,225,363,1665,516,x-28,y+30,56,17);else tx(g,'AUTO KLEVENZ',x,y+38,'#18292e',12,950);tx(g,base==='k'?'KRONAU · BETRIEBSHOF':base==='s'?'ST. LEON-ROT':d.label,x,y+53,'#e7e9e9',9,800);for(let i=0;i<4;i++){let px=x-56+i*35;line(g,[[px-13,y+70],[px-13,y+104]],'#e7e7d0',2);if(i<2)drawTruck(g,px,y+86,-Math.PI/2,i===0?'flatbed':'crane',false,'#d5a',.51,base);}
+function drawDepot(g,d,base){g.save();g.translate(d.x,d.y);g.rotate(d.rot||0);const x=0,y=52,accent=isSilverBase(base)?'#e51948':'#ffcb14',mark=isSilverBase(base)?logoRed:logo;round(g,-93,-38,187,207,8,'#a7a5a0');for(let px=-90;px<94;px+=8)for(let py=-35;py<166;py+=7)rect(g,px,py,7,6,'#b3b0aa');line(g,[[-80,-37],[-20,-37]],'#596470',3);line(g,[[25,-37],[90,-37]],'#596470',3);line(g,[[54,-10],[32,-40],[0,-95]],'#ffdd5f',2,[5,6]);tx(g,'EINFAHRT',-38,-25,'#25323b',9,900);tx(g,'AUSFAHRT',58,-28,'#25323b',9,900);round(g,31,-22,46,26,4,'#627b68');line(g,[[54,0],[54,-13],[48,-7],[54,-13],[60,-7]],'#e4f2dc',2);round(g,x-83,y+20,166,91,7,'#a6a39a');for(let px=x-80;px<x+82;px+=7)for(let py=y+22;py<y+109;py+=6)rect(g,px+(Math.floor(py/6)%2)*2,py,6,5,'#b3b0a7');roofBuilding(g,x-82,y-12,164,76,1,2,true);rect(g,x-72,y+29,144,31,'#334b58');rect(g,x-72,y+29,144,18,'#18262d');rect(g,x-72,y+29,5,18,accent);rect(g,x+67,y+29,5,18,accent);if(mark.complete&&mark.naturalWidth)g.drawImage(mark,225,363,1665,516,x-28,y+30,56,17);else tx(g,'AUTO KLEVENZ',x,y+38,'#18292e',12,950);tx(g,base==='k'?'KRONAU · BETRIEBSHOF':base==='s'?'ST. LEON-ROT':d.label,x,y+53,'#e7e9e9',9,800);for(let i=0;i<4;i++){let px=x-56+i*35;line(g,[[px-13,y+70],[px-13,y+104]],'#e7e7d0',2);if(i<2)drawTruck(g,px,y+86,-Math.PI/2,i===0?'flatbed':'crane',false,'#d5a',.51,base);}
 g.strokeStyle=accent;g.lineWidth=3;g.setLineDash([6,5]);g.strokeRect(-29,-20,58,43);g.setLineDash([]);tx(g,'ABLADEN',0,30,'#fff3bd',9,900);round(g,x-67,y+111,134,19,3,'#182a32');tx(g,base==='k'?'PANNE · WERKSTATT · MIETWAGEN':'AUTO KLEVENZ · PANNENHILFE',x,y+121,'#ffe05c',7,850);if(base==='k'){if(bought.includes('workshop')){round(g,x+87,y+24,110,66,5,'#4d6876');rect(g,x+91,y+29,102,19,'#ffcc16');tx(g,'WERKSTATT',x+142,y+39,'#142733',11,900);for(let i=0;i<3;i++)rect(g,x+93+i*32,y+61,24,21,'#233a46');}if(bought.includes('yard')){round(g,x-155,y+28,73,125,5,'#a5afaa');for(let i=0;i<3;i++)drawCar(g,x-117,y+49+i*39,0,['#af4b44','#8299aa','#b4aca0'][i],.8);}if(bought.includes('hall')){round(g,x+88,y+100,132,57,6,'#566e77');tx(g,'SICHERSTELLUNG',x+154,y+115,'#fad343',9,850);rect(g,x+107,y+130,46,19,'#263941');}}else if(base==='s'&&bought.includes('branch')){round(g,x+81,y+24,111,85,8,'#83979a');for(let i=0;i<2;i++)drawTruck(g,x+104+42*i,y+62,-Math.PI/2,'flatbed',false,'#d0a',.55);tx(g,'AUSBAU',x+136,y+97,'#102630',12,900);}if((base==='k'||base==='s')&&dkUnlocked(base))drawDkSign(g,x,y,base);g.restore();}
 function locationOf(j){let n=nodes[j.node];return {x:n[0],y:n[1],id:j.node};}
 function destinationOfJob(j){if(j.drop){let d=Object.values(depots).find(d=>d.id===j.drop);if(d)return d;let n=nodes[j.drop];if(n)return {id:j.drop,x:n[0],y:n[1],name:n[2]};}return depots[j.home];}
@@ -492,17 +546,17 @@ function showCareer(from='game',heroChosen=false){let available=chars.filter((ch
 function quizMenu(from){if(ageBand==='u6'){showManualFact(from);return;}let next=quiz.findIndex((q,i)=>!quizDone.includes(i));if(next<0){openModal('<div class="eyebrow">Auto-Auto Klevenz-Quiz</div><h2>Quiz abgeschlossen!</h2><p>Du hast sämtliche Fragen richtig beantwortet und '+quiz.length*25+' Auto Klevenz-Taler erspielt.</p><button id="qb" class="primary">Zur Karriere</button>');$('qb').onclick=()=>showCareer(from);return;}selectedQuiz=next;quizChoice=null;quizAnswered=false;quizShow(from);}
 function quizShow(from,wrong=false){let q=quiz[selectedQuiz];openModal('<div class="eyebrow">Auto-Auto Klevenz-Quiz · '+quizDone.length+' / '+quiz.length+' gelöst</div><h2>'+q.q+'</h2><p>Richtige Antwort = 25 Auto Klevenz-Taler. Jeder Quizbonus kann nur einmal verdient werden.</p><div class="vehiclegrid" style="grid-template-columns:1fr">'+q.a.map((a,i)=>'<button data-answer="'+i+'" class="vehicle '+(quizChoice===i?'selected':'')+'">'+quizAnswerContent(a,i)+'</button>').join('')+'</div>'+(wrong?'<div class="error">Leider nicht richtig. Versuche es erneut.</div>':'')+'<button id="answer" class="primary" '+(quizChoice===null?'disabled':'')+'>Antwort prüfen</button><button id="quizBack" class="secondary">Zur Karriere</button>');document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{quizChoice=Number(b.dataset.answer);quizShow(from);});$('answer').onclick=()=>{if(quizChoice===q.correct){if(!quizDone.includes(selectedQuiz)){quizDone.push(selectedQuiz);taler+=25;save();updateStats();}openModal('<div class="eyebrow">Richtige Antwort</div><h2>Super!</h2>'+quizCelebrate(true)+(q.info?'<div class="brandFact"><small>Auto Klevenz Wissen</small><p>'+q.info+'</p></div>':'')+'<div class="result"><div><span>Quiz-Bonus</span><b>+25 KT</b></div><div><span>Fragen gelöst</span><b>'+quizDone.length+'/'+quiz.length+'</b></div></div><button id="quizNext" class="primary">Nächste Frage</button><button id="quizBack" class="secondary">Zur Karriere</button>');$('quizNext').onclick=()=>quizMenu(from);$('quizBack').onclick=()=>showCareer(from);}else quizShow(from,true);};$('quizBack').onclick=()=>showCareer(from);}
 function help(){if(['recover','unload'].includes(stage))return;openModal('<div class="eyebrow">Spielpause</div><h2>So funktioniert’s</h2><p>Auftrag annehmen, Kunden simuliert anrufen, passendes Einsatzfahrzeug auswählen. W / Pfeil hoch gibt Gas, S / Pfeil runter bremst und fährt rückwärts; A/D oder links/rechts lenkt. Am Handy: Ziehe den runden Joystick in die gewünschte Fahrtrichtung. Je weiter du ihn ziehst, desto schneller fährt der Abschleppwagen. Loslassen bremst. Halte die R-Taste zum Bremsen oder Rückwärtsfahren. Spiele im Querformat für die große Karte. Die Kurvenhilfe reduziert beim Lenken automatisch das Tempo; Rangieren ist auch bei sehr niedriger Geschwindigkeit möglich. Die Kamera folgt deinem Fahrzeug in der Draufsicht, die Minikarte zeigt dir die Region. Beachte den simulierten Verkehr, die Ampeln und das Tempolimit. Halte an der markierten Einsatzstelle an, um die Bergung zu starten.</p><p>Charaktere werden durch abgeschlossene Abschleppungen freigeschaltet. Mit Auto Klevenz-Talern kannst du den Betrieb ausbauen oder im Quiz zusätzliche Taler verdienen.</p><button id="resume" class="primary">Weiterspielen</button><button id="saveGame" class="secondary">💾 Spielstand speichern</button><button id="leaveGame" class="secondary">Speichern &amp; verlassen</button><p id="saveGameStatus" role="status" hidden></p><button id="allSoundTest" class="secondary">🔊 Alle Geräusche aktivieren & testen</button><button id="dialogueToggle" class="secondary" aria-pressed="false">Dialogton</button><button id="musicToggle" class="secondary" aria-pressed="false">Hintergrundmusik</button><button id="ageSettings" class="secondary">Altersgruppe ändern</button><button id="career" class="secondary">Karriere & Quiz</button>');$('resume').onclick=()=>backFromCareer('game');$('leaveGame').onclick=leaveGame;$('saveGame').onclick=()=>{const ok=saveCheckpoint(true),status=$('saveGameStatus');status.hidden=false;status.textContent=ok?'✓ Spielstand auf diesem Gerät gespeichert.':'Speichern nicht möglich. Prüfe die Browser-Einstellungen.';};$('allSoundTest').onclick=()=>enableGameAudio(true);updateDialogueToggle();$('dialogueToggle').onclick=()=>toggleDialogue();updateMusicToggle();$('musicToggle').onclick=toggleMusic;$('ageSettings').onclick=()=>agePrompt(()=>help(),true);$('career').onclick=()=>showCareer('game');}
-function resize(){syncOrientation();let b=world.getBoundingClientRect();if(b.width<1||b.height<1)return;const nextRatio=Math.min(2,window.devicePixelRatio||1),w=Math.round(b.width*nextRatio),h=Math.round(b.height*nextRatio);width=b.width;height=b.height;ratio=nextRatio;if(world.width!==w||world.height!==h){world.width=w;world.height=h;}}
+function resize(){syncOrientation();let b=world.getBoundingClientRect();if(b.width<1||b.height<1)return;const nextRatio=Math.min(appleMobile?1.5:2,window.devicePixelRatio||1,Math.sqrt((appleMobile?1500000:4000000)/(b.width*b.height))),w=Math.round(b.width*nextRatio),h=Math.round(b.height*nextRatio);width=b.width;height=b.height;ratio=nextRatio;if(world.width!==w||world.height!==h){world.width=w;world.height=h;}}
 // Comic Edition: 14% lower zoom for a larger visible road area.
 function comicCameraZoom(compact,width,heavyLoaded){return (compact?1.12:(width<600?1.0:1.45))*.86*(heavyLoaded?.76:1);}
-function tick(time){let dt=Math.min(.075,Math.max(0,(time-last)/1000));last=time;if(portraitBlocked||rotationPaused||rotationExit){requestAnimationFrame(tick);return;}if(!paused){if(['recover','unload'].includes(stage)){tickRecovery(time);}else if(['drive','return'].includes(stage)){trafficClock+=dt*1000;advanceTraffic(dt,trafficClock);if(isLittle()&&kidAuto)kidAutoStep(dt);else proDrive(dt,trafficClock);}
+function tick(time){if(document.hidden){last=time;requestAnimationFrame(tick);return;}if(appleMobile&&time-last<30){requestAnimationFrame(tick);return;}let dt=Math.min(.075,Math.max(0,(time-last)/1000));last=time;if(portraitBlocked||rotationPaused||rotationExit){requestAnimationFrame(tick);return;}if(!paused){if(['recover','unload'].includes(stage)){tickRecovery(time);}else if(['drive','return'].includes(stage)){trafficClock+=dt*1000;advanceTraffic(dt,trafficClock);if(isLittle()&&kidAuto)kidAutoStep(dt);else proDrive(dt,trafficClock);}
 let close=['drive','return'].includes(stage)&&near()<=arrivalRange(),ready=close&&Math.abs(signedSpeed)<=23;$('action').textContent=stage==='return'?'Fahrzeug übergeben':stage==='drive'?'Einsatzstelle öffnen':'Einsatz läuft';$('action').disabled=!ready;$('hint').textContent=ready?(stage==='return'?'Ziel erreicht – abladen':'Angekommen – Einsatz starten'):close?'Bitte vollständig anhalten':['drive','return'].includes(stage)?'Ziel: '+Math.round(near())+' m':'Auftrag wird bearbeitet';}
 const heavyLoaded=truck?.id==='heavy'&&['return','unload'].includes(stage);view.z=comicCameraZoom(compactLayout,width,heavyLoaded);let lead=heavyLoaded?-36:Math.abs(signedSpeed)>3?Math.min(80,Math.abs(signedSpeed)*.35):0;let dir=heavyLoaded?1:signedSpeed<0?-1:1;view.x+=(player.x+Math.cos(player.a)*lead*dir-view.x)*Math.min(1,dt*5);view.y+=(player.y+Math.sin(player.a)*lead*dir-view.y)*Math.min(1,dt*5);let mx=Math.min(width/(2*view.z),W/2),my=Math.min(height/(2*view.z),H/2);view.x=Math.max(mx,Math.min(W-mx,view.x));view.y=Math.max(my,Math.min(H-my,view.y));
 let nearest=towns.reduce((best,e)=>Math.hypot(player.x-e[1][0],player.y-e[1][1])<Math.hypot(player.x-best[1][0],player.y-best[1][1])?e:best,towns[0]);$('location').textContent=nearest[1][2];updateKidDriveButton();updateProHUD(time);updateEngineSound(time);updateMusic(time);if($('splash').hidden)render(time);renderMissionPreview(time);tickConstruction(time);tickWorkshop(time);updateHydraulics(time);if(time-lastCheckpointTick>=4000){lastCheckpointTick=time;saveCheckpoint();}requestAnimationFrame(tick);}
 window.addEventListener('keydown',e=>{if(e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select')||e.target.isContentEditable))return;let k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d',' '].includes(k)){if(e.target instanceof HTMLButtonElement&&k===' ')return;e.preventDefault();if(k===' '&&!e.repeat)action();else keys[k]=true;}if(k==='Escape'&&!paused)help();});window.addEventListener('keyup',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=false;});window.addEventListener('blur',()=>{resetJoystick();keys={};touch={};document.querySelectorAll('.held').forEach(x=>x.classList.remove('held'));});
 document.querySelectorAll('[data-dir]').forEach(b=>{let dir=b.dataset.dir;let end=()=>{touch[dir]=false;b.classList.remove('held');};b.addEventListener('pointerdown',e=>{e.preventDefault();if(paused||portraitBlocked||!['drive','return'].includes(stage))return;b.setPointerCapture?.(e.pointerId);touch[dir]=true;b.classList.add('held');});b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);});
 $('jobCard').onclick=()=>{if(!['recover','unload'].includes(stage))showDetails();};$('jobCard').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();$('jobCard').onclick();}};$('panelaction').onclick=showDetails;$('action').onclick=action;$('help').onclick=help;$('fullscreen').onclick=()=>{fullScreenAutoAttempted=true;if(document.fullscreenElement||document.webkitFullscreenElement){const f=document.exitFullscreen||document.webkitExitFullscreen;try{Promise.resolve(f?.call(document)).catch(()=>{});}catch{}}else if(!isFullscreen()&&isAppleTouchDevice()&&!(document.fullscreenEnabled||document.webkitFullscreenEnabled)){showAppleFullscreenHelp();}else if(!isFullscreen())enterFullscreen();};
-let carButton=document.createElement('button');carButton.className='icn';carButton.title='Karriere, Team und Quiz';carButton.setAttribute('aria-label','Karriere, Team und Quiz');carButton.textContent='★';document.querySelector('.tools').insertBefore(carButton,$('help'));carButton.onclick=()=>{if(!['recover','unload'].includes(stage))showCareer(stage==='complete'?'result':'game');};window.addEventListener('resize',resize);window.addEventListener('ak-comic-viewport-change',resize);
+let carButton=document.createElement('button');carButton.className='icn';carButton.title='Karriere, Team und Quiz';carButton.setAttribute('aria-label','Karriere, Team und Quiz');carButton.textContent='★';document.querySelector('.tools').insertBefore(carButton,$('help'));carButton.onclick=()=>{if(!['recover','unload'].includes(stage))showCareer(stage==='complete'?'result':'game');};window.addEventListener('resize',resize);window.addEventListener('ak-viewport-change',resize);window.addEventListener('pageshow',()=>{last=performance.now();recLast=last;resize();});
 /* Professional driving, road traffic, recovery display and local photo configuration. */
 let signedSpeed=0,damage=0,trafficViolations=0,impactCooldown=0,speedingTime=0,redCooldown=0,amber=false,tripMove=0,bossSent=false,careerToastTimer,recPaused=false,recElapsed=0,recLast=0,trafficClock=0;
 let bossMessages=[];try{bossMessages=JSON.parse(localStorage.getItem('ak-comic-pro-boss')||'[]')}catch{}
@@ -546,7 +600,7 @@ function advanceTraffic(dt,t){for(let i=0;i<traffic.length;i++){let v=traffic[i]
  if(hasEmergency(job)&&['drive','scene','recover'].includes(stage)){let t=locationOf(job);if(Math.hypot(pos.x-t.x,pos.y-t.y)<115)desired=Math.min(desired,42);}const pdx=player.x-pos.x,pdy=player.y-pos.y,along=pdx*Math.cos(pos.a)+pdy*Math.sin(pos.a),cross=Math.abs(pdx*Math.sin(pos.a)-pdy*Math.cos(pos.a));if(along>0&&along<70&&cross<19)desired=Math.min(desired,Math.max(0,(along-37)*2.6));v.brake=desired<v.speed-4;v.speed+=(desired-v.speed)*Math.min(1,dt*4);v.p+=v.speed*dt/v.e.d;
  if(v.p>=1){let nextOptions=adj[v.e.to].filter(a=>a.id!==v.e.from&&nodeOpen(a.id)&&edgeFor(v.e.to,a.id));if(!nextOptions.length)nextOptions=adj[v.e.to].filter(a=>nodeOpen(a.id)&&edgeFor(v.e.to,a.id));if(nextOptions.length){let ni=Math.floor(arand()*nextOptions.length),next=edgeFor(v.e.to,nextOptions[ni].id);if(next){v.e=next;v.p=0.02;}}else v.p=.98;}}}
 function drawNPC(g,v){let a=npcCoord(v);if(v.truck){drawLorryTop(g,a.x,a.y,a.a,v.color,.49,false);if(v.brake){g.save();g.translate(a.x,a.y);g.rotate(a.a);rect(g,-25,-7,2,4,'#ff4242');rect(g,-25,3,2,4,'#ff4242');g.restore();}}else{drawCar(g,a.x,a.y,a.a,v.color,v.van?.80:.64,v.van?'van':'car');if(v.brake){g.save();g.translate(a.x,a.y);g.rotate(a.a);circle(g,-13,-4,1.8,'#ff4e3a');circle(g,-13,4,1.8,'#ff4e3a');g.restore();}}}
-function renderTraffic(g,t){for(let v of traffic)if(nodeOpen(v.e.from)&&nodeOpen(v.e.to))drawNPC(g,v);for(let id of signalNodes){let n=nodes[id];let h=greenAt(id,0,t);round(g,n[0]-49,n[1]+36,13,22,3,'#222b2e');rect(g,n[0]-44,n[1]+58,3,12,'#626a68');circle(g,n[0]-42.5,n[1]+42,3.8,h?'#3ada79':'#f4433e');circle(g,n[0]-42.5,n[1]+51,3.8,h?'#f4433e':'#3ada79');}}
+function renderTraffic(g,t){for(let v of traffic)if(nodeOpen(v.e.from)&&nodeOpen(v.e.to))drawNPC(g,v);for(let id of signalNodes){let n=nodes[id];let h=greenAt(id,0,t);round(g,n[0]-49,n[1]+36,11,11,3,'#222b2e');circle(g,n[0]-43.5,n[1]+41.5,3.4,h?'#3ada79':'#f4433e');}}
 function drawPlayerVehicle(g,x,y,a,type,loaded,color){if(type==='heavy'&&loaded)drawHeavyTow(g,x,y,a,color);else heavyTowVisual=null;drawTruck(g,x,y,a,type,loaded,color,1,job?.home,!!chars[character]?.legend);if(amber&&Math.floor(performance.now()/140)%2===0){g.save();g.translate(x,y);g.rotate(a);circle(g,15,-9,10,'#ffb30040');circle(g,15,9,10,'#ffb30040');circle(g,15,-9,3.8,'#ffb516');circle(g,15,9,3.8,'#ffb516');g.restore();}}
 function bossSay(message){showCompactMessage('Chef: '+message);bossMessages.unshift({message,time:Date.now()});bossMessages=bossMessages.slice(0,30);try{localStorage.setItem('ak-comic-pro-boss',JSON.stringify(bossMessages))}catch{};let b=$('bossToast');$('bossText').textContent=message;b.classList.add('show');requestDialogue('boss',message,2);clearTimeout(careerToastTimer);careerToastTimer=setTimeout(()=>b.classList.remove('show'),6300);}
 function orientedOverlap(ax,ay,aa,al,aw,bx,by,ba,bl,bw){if(Math.hypot(ax-bx,ay-by)>al+bl+aw+bw)return false;const au=[Math.cos(aa),Math.sin(aa)],av=[-au[1],au[0]],bu=[Math.cos(ba),Math.sin(ba)],bv=[-bu[1],bu[0]],d=[bx-ax,by-ay];let dot=(v,w)=>v[0]*w[0]+v[1]*w[1];for(let axis of [au,av,bu,bv]){let ra=al*Math.abs(dot(au,axis))+aw*Math.abs(dot(av,axis)),rb=bl*Math.abs(dot(bu,axis))+bw*Math.abs(dot(bv,axis));if(Math.abs(dot(d,axis))>ra+rb)return false;}return true;}
@@ -1469,10 +1523,20 @@ function canUseJoystick(){return !paused&&!portraitBlocked&&['drive','return'].i
 function resetJoystick(brake=false){joyPointer=null;if(touch?.joy||brake)touch.joySettling=!!brake;delete touch.joy;const j=$('joystick'),t=$('joyThumb');if(t)t.style.transform='translate(0px,0px)';if(j)j.classList.remove('active');}
 function updateJoystick(e){const j=$('joystick'),r=j.getBoundingClientRect();if(!r.width||!r.height)return;const reach=Math.min(r.width,r.height)*.32;let x=(e.clientX-r.left-r.width/2)/reach,y=(e.clientY-r.top-r.height/2)/reach;const length=Math.hypot(x,y),mag=Math.min(1,length);if(length>1){x/=length;y/=length;}touch.joy={x,y,mag};touch.joySettling=false;$('joyThumb').style.transform='translate('+(x*reach)+'px,'+(y*reach)+'px)';}
 function wireJoystick(){const j=$('joystick');if(!j)return;
- j.addEventListener('pointerdown',e=>{if(joyPointer!==null||!canUseJoystick())return;e.preventDefault();joyPointer=e.pointerId;j.setPointerCapture?.(joyPointer);j.classList.add('active');if(kidAuto)stopKidAuto();updateJoystick(e);});
+ j.addEventListener('pointerdown',e=>{if(joyPointer!==null||!canUseJoystick())return;e.preventDefault();joyPointer=e.pointerId;try{j.setPointerCapture?.(joyPointer);}catch{}j.classList.add('active');if(kidAuto)stopKidAuto();updateJoystick(e);});
  j.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer&&canUseJoystick()){e.preventDefault();updateJoystick(e);}});
  const end=e=>{if(e.pointerId===joyPointer){e.preventDefault?.();resetJoystick(true);}};
  j.addEventListener('pointerup',end);j.addEventListener('pointercancel',end);j.addEventListener('lostpointercapture',end);
+ window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
+ window.addEventListener('blur',()=>resetJoystick(true));
+ // Fallback for older touch Safari versions without PointerEvent.
+ if(!window.PointerEvent){
+  let tid=null;const pick=e=>Array.from(e.changedTouches).find(t=>t.identifier===tid);
+  j.addEventListener('touchstart',e=>{if(tid!==null||!canUseJoystick())return;e.preventDefault();const t=e.changedTouches[0];tid=t.identifier;j.classList.add('active');if(kidAuto)stopKidAuto();updateJoystick(t);},{passive:false});
+  window.addEventListener('touchmove',e=>{const t=pick(e);if(t&&canUseJoystick()){e.preventDefault();updateJoystick(t);}},{passive:false});
+  const stop=e=>{if(pick(e)){tid=null;resetJoystick(true);}};
+  window.addEventListener('touchend',stop);window.addEventListener('touchcancel',stop);window.addEventListener('blur',()=>{tid=null;});
+ }
 }
 
 function freezeForPause(){
@@ -1658,7 +1722,7 @@ function confirmNewCareer(){
 }
 function returningGameMenu(){
  const hasSave=returningPlayer||restoredMission||hasCareerProgress();
- openModal('<div class="eyebrow">Auto Klevenz · v1.0.5</div><h2>'+(hasSave?'Willkommen zurück!':'Willkommen bei Auto Klevenz!')+'</h2><p>Wähle, wie du spielen möchtest. <strong>Je jünger du bist, desto einfacher ist das Spiel.</strong> Deine Altersgruppe bestimmt die Fahrhilfe, die Quizfragen und die Bedienung.</p>'+(hasSave?'<div class="result"><div><span>Auto Klevenz-Taler</span><b>'+taler.toLocaleString('de-DE')+'</b></div><div><span>Einsätze</span><b>'+score+'</b></div></div>'+(restoredMission&&job?'<div class="field"><span>Aktueller Auftrag</span><strong>'+job.title+'</strong></div>':''):'')+'<button id="resumeSaved" class="primary" '+(!hasSave?'disabled':'')+'>Spielstand fortsetzen</button><button id="newGame" class="'+(hasSave?'secondary':'primary')+'">Neues Spiel</button>'+(!hasSave?'<small class="companyNotice">Auf diesem Gerät ist noch kein Spielstand vorhanden.</small>':'')+'<p class="companyNotice">Deine Altersgruppe wählst du im nächsten Schritt. Ein neues Spiel löscht deinen bisherigen Spielstand erst nach Bestätigung.</p>');
+ openModal('<div class="eyebrow">Auto Klevenz · v1.0.8</div><h2>'+(hasSave?'Willkommen zurück!':'Willkommen bei Auto Klevenz!')+'</h2><p>Wähle, wie du spielen möchtest. <strong>Je jünger du bist, desto einfacher ist das Spiel.</strong> Deine Altersgruppe bestimmt die Fahrhilfe, die Quizfragen und die Bedienung.</p>'+(hasSave?'<div class="result"><div><span>Auto Klevenz-Taler</span><b>'+taler.toLocaleString('de-DE')+'</b></div><div><span>Einsätze</span><b>'+score+'</b></div></div>'+(restoredMission&&job?'<div class="field"><span>Aktueller Auftrag</span><strong>'+job.title+'</strong></div>':''):'')+'<button id="resumeSaved" class="primary" '+(!hasSave?'disabled':'')+'>Spielstand fortsetzen</button><button id="newGame" class="'+(hasSave?'secondary':'primary')+'">Neues Spiel</button>'+(!hasSave?'<small class="companyNotice">Auf diesem Gerät ist noch kein Spielstand vorhanden.</small>':'')+'<p class="companyNotice">Deine Altersgruppe wählst du im nächsten Schritt. Ein neues Spiel löscht deinen bisherigen Spielstand erst nach Bestätigung.</p>');
  $('resumeSaved').onclick=()=>{if(hasSave)agePrompt(continueSavedGame,false,true);};
  $('newGame').onclick=()=>hasSave?confirmNewCareer():resetAndStartNewGame();if(window.GameAccount){const b=document.createElement('button');b.textContent='Spielerkonto · Code anzeigen';b.className='secondary';b.onclick=()=>window.GameAccount.manage();$('modal').appendChild(b);}
 }
