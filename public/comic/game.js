@@ -2,7 +2,7 @@ function previewAsset(path){return (window.AK_PREVIEW_ASSETS||{})[path]||path;}
 
 'use strict';
 // Bump the version and adjust the short release note for each new build.
-const GAME_RELEASE={version:'2.1.4',note:'Exakte 90°-Draufsicht; Einsatzfahrzeuge ohne eckige 3D-Umrandung'};
+const GAME_RELEASE={version:'2.1.5',note:'90°-Fahrkamera und separate große Comic-Bergungsanimationen mit sichtbarem Fahrer'};
 const GAME_VERSION_KEY='ak-comic-pro-last-played-version';
 function compareGameVersions(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d);}return 0;}
 function detectGameUpdate(){try{
@@ -255,7 +255,7 @@ function trafficIndex(color){
 }
 // Original orthographic comic artwork, isolated sprites. Geometry remains in world units.
 const extremeArt={};
-for(const name of ['crane-boom','crane-jib','crane-base','crane-foot','door-original','crane-yellow','crane-silver','crane-gold','courtyard','round-garden','garage','solar','pickup-yellow','pickup-silver','car-dark','car-red','car-blue','car-white','flat-yellow','flat-silver','flat-gold','crane-atlas','roof-red','roof-brown','roof-gray','roof-industrial','tree-one','tree-two','garden','hedge','recovery-wheel','recovery-wheel-yard','carrier-side-yellow','carrier-side-silver','side-car-white','side-car-blue','side-car-red','side-car-dark','carrier-top-trailer','carrier-top-truck','chassis-yellow','chassis-silver','lorry-side','heavy-top-yellow','heavy-top-silver','lorry-top','service-top-yellow','service-top-silver','camper-top','model-compact-top','model-compact-side','model-sedan-top','model-sedan-side','model-estate-top','model-estate-side','model-suv-top','model-suv-side','model-coupe-top','model-coupe-side','model-van-top','model-van-side','model-oldtimer-top','model-oldtimer-side','model-sport-top','model-sport-side','model-electric-top','model-electric-side','build-workshop','build-hall','build-rental','build-yard','build-bays','build-wash','build-excavator','build-camper','build-camper-side']){
+for(const name of ['crane-boom','crane-jib','crane-base','crane-foot','door-original','crane-yellow','crane-silver','crane-gold','courtyard','round-garden','garage','solar','pickup-yellow','pickup-silver','car-dark','car-red','car-blue','car-white','flat-yellow','flat-silver','flat-gold','crane-atlas','roof-red','roof-brown','roof-gray','roof-industrial','tree-one','tree-two','garden','hedge','recovery-background','recovery-chassis-atlas','recovery-wheel','recovery-wheel-yard','carrier-side-yellow','carrier-side-silver','side-car-white','side-car-blue','side-car-red','side-car-dark','carrier-top-trailer','carrier-top-truck','chassis-yellow','chassis-silver','lorry-side','heavy-top-yellow','heavy-top-silver','lorry-top','service-top-yellow','service-top-silver','camper-top','model-compact-top','model-compact-side','model-sedan-top','model-sedan-side','model-estate-top','model-estate-side','model-suv-top','model-suv-side','model-coupe-top','model-coupe-side','model-van-top','model-van-side','model-oldtimer-top','model-oldtimer-side','model-sport-top','model-sport-side','model-electric-top','model-electric-side','build-workshop','build-hall','build-rental','build-yard','build-bays','build-wash','build-excavator','build-camper','build-camper-side']){
  const img=new Image();extremeArt[name]=img;img.src=previewAsset('/extreme/'+name+'.webp');
 }
 function extremeSprite(g,id,x,y,w,h){const img=extremeArt[id];if(!img?.complete||!img.naturalWidth)return false;g.drawImage(img,x,y,w,h);return true;}
@@ -1117,18 +1117,16 @@ function drawComicRecovery(g,q,type){
  const legend=!!chars[character]?.legend,silver=!legend&&isSilverBase(job?.home),mark=silver?logoRed:logo,accent=legend?'#efc85e':silver?'#ff536e':'#ffce17';
  rect(g,0,0,900,450,'#121d24');
  tx(g,(unloading?'ABLADEN':'AUFLADEN')+' · '+(legend?'GOLDENER ALLKÖNNER':silver?'ST. LEON-ROT · SILBER / ROT':'KRONAU · GELB'),450,23,accent,20,900);
- // Both actual render buffers share the same truck, driver, progress and livery.
- for(const [x,w,cv,title] of [[4,type==='flatbed'?342:440,recoveryHeavyTop,'DRAUFSICHT'],[type==='flatbed'?354:456,type==='flatbed'?542:440,recoveryCopy,type==='heavy'?'SEITENANSICHT · HUBBRILLE':'SEITENANSICHT · LIVE']]){
-  round(g,x,42,w,222,6,'#526976');
-  if(type==='flatbed'&&x===4){const h=(w-4)*255/510;g.drawImage(cv,275,116,510,255,x+2,43+(218-h)/2,w-4,h);}
-  else if(type==='flatbed'){const h=(w-4)*350/900;g.drawImage(cv,0,55,900,350,x+2,43+(218-h)/2,w-4,h);}
-  else g.drawImage(cv,0,0,900,450,x+2,43,w-4,218);
-  tx(g,title,x+w/2,282,'#e2edf0',13,850);
-  drawFullEmployee(g,x+w/2,425,131,q,q>.92);
-  platformBadge(g,mark,x+88,370,120,36);
- }
- tx(g,chars[character]?.name||'Auto Klevenz-Einsatzheld',450,440,accent,16,850);
- tx(g,recoveryStep(type,unloading,q)?.[3]||'Bergung',450,305,accent,15,850);
+ // The illustrated side scene is 73% of the screen width. The view and driver are always visible.
+ round(g,4,43,656,329,6,'#526976');g.drawImage(recoveryCopy,0,0,900,450,6,45,652,325);
+ round(g,666,43,230,115,5,'#526976');g.drawImage(recoveryHeavyTop,0,0,900,450,668,45,226,111);
+ tx(g,'90° · DRAUFSICHT',781,170,'#e2edf0',11,850);
+ // Keep the selected employee visibly in BOTH views; full-body close-up beside the overhead inset.
+ drawFullEmployee(g,781,397,215,q,q>.92);
+ platformBadge(g,mark,781,416,128,26);
+ tx(g,chars[character]?.name||'Auto Klevenz-Einsatzheld',781,441,accent,12,850);
+ tx(g,type==='heavy'?'SEITENANSICHT · HUBBRILLE':'SEITENANSICHT · LIVE',332,387,'#e2edf0',14,850);
+ tx(g,recoveryStep(type,unloading,q)?.[3]||'Bergung',332,414,accent,18,850);
 }
 function heavyRecoveryPose(progress,truckX,truckScale){
  const q=Math.max(0,Math.min(1,progress)),approach=ease(Math.max(0,Math.min(1,(q-.12)/.48))),deploy=ease(Math.max(0,Math.min(1,q/.35)));
@@ -1144,21 +1142,17 @@ function drawWheelLiftSide(g,q,color){
  rect(g,0,0,900,450,'#b3c9d6');rect(g,0,128,900,115,'#8ba16f');
  for(let i=0;i<5;i++){let x=i*188;round(g,x+5,126,150,106,4,'#b9b5a8');rect(g,x+19,148,128,84,'#d7d4cb');rect(g,x+31,161,39,42,'#52727e');rect(g,x+86,161,39,42,'#52727e');}
  rect(g,0,242,900,208,'#777c7d');rect(g,0,344,900,106,'#5e6465');line(g,[[0,344],[900,344]],'#adb4b5',4);
+ recoveryComicBackdrop(g);recoveryDepthShadow(g,555,344,245,30);
  // Compact pickup faces right; no platform, rear hydraulic arm extends left.
  const X=555;
- round(g,X-111,ground-81,218,58,8,paint);poly(g,[[X-17,ground-80],[X+8,ground-126],[X+61,ground-126],[X+91,ground-80]],paint,'#2d3e48',2);
- poly(g,[[X+11,ground-119],[X+36,ground-119],[X+36,ground-84],[X-6,ground-84]],'#466d7d');poly(g,[[X+42,ground-119],[X+56,ground-119],[X+80,ground-84],[X+42,ground-84]],'#587e8c');
- rect(g,X-106,ground-72,90,17,'#414d54');round(g,X-16,ground-75,80,40,5,paint);
- rect(g,X+87,ground-50,18,11,'#fff3be');rect(g,X-110,ground-51,7,11,'#c94136');line(g,[[X-106,ground-32],[X+103,ground-32]],trim,6);wheel(g,X-71,ground-11,24);wheel(g,X+72,ground-11,24);
- round(g,X+18,ground-138,39,10,3,'#ffb819');if(Math.floor(performance.now()/200)%2===0)circle(g,X+38,ground-133,12,'#ffc42966');
- const mark=isSilverBase(job?.home)?logoRed:logo;platformBadge(g,mark,X+20,ground-56,60,18);
+ if(!recoveryChassisSprite(g,'wheel',X-111,ground,274)){const mark=isSilverBase(job?.home)?logoRed:logo;sideCab(g,X-2,ground,false);doorLogo(g,mark,X+20,ground-56,60);}
  const p=wheelRecoveryPose(q,X,3.0),deploy=p.deploy,lift=p.lift*24,pivotX=X-113-38*deploy;
  const carX=181+(pivotX-45-181)*ease((q-.15)/.55),frontX=carX+45;
  line(g,[[X-91,ground-48],[X-111,ground-30],[pivotX,ground-13-lift]],'#273640',15);line(g,[[X-91,ground-48],[X-111,ground-30],[pivotX,ground-13-lift]],'#cad5d6',8);
  // Tilt around rear wheels; front wheels rest on the raised fork.
  g.save();g.translate(carX-45,ground-12);g.rotate(-Math.atan2(lift,90));sideCar(g,45,0,0,color,1.3,customerModel(job),true,ease((q-.15)/.55)*9);g.restore();
  if(deploy>.8){line(g,[[frontX-13,ground-11-lift],[frontX+10,ground-11-lift]],'#ffca24',7);line(g,[[frontX+10,ground-11-lift],[frontX+10,ground-24-lift]],'#ffca24',5);}
- drawFullEmployee(g,787,ground-5,158,q,q>.9);
+ drawFullEmployee(g,790,ground+30,175,q,q>.9);
  tx(g,stage==='unload'?'Pkw wird abgesetzt':'Vorderachse in der Hubbrille',450,412,'#fff0bf',21,850);
 }
 function drawWheelRecoveryPanel(g,q,stageQ,color){
@@ -1173,10 +1167,10 @@ function drawWheelRecoveryPanel(g,q,stageQ,color){
  }
  rect(g,0,0,900,450,'#121d24');
  tx(g,stage==='unload'?'FAHRZEUG ABSENKEN':'PKW MIT HUBBRILLE AUFNEHMEN',450,24,'#ffce24',24,900);
- round(g,2,49,572,287,4,'#3d515b');g.drawImage(recoveryHeavyTop,0,0,900,450,4,51,568,284);
- round(g,578,49,320,161,4,'#3d515b');g.drawImage(recoveryCopy,0,0,900,450,579,50,318,159);
- tx(g,'LIVE · DRAUFSICHT · HUBBRILLE',738,225,'#dbe8ec',13,850);drawFullEmployee(g,738,355,105,q,q>.9);
- tx(g,chars[character]?.name||'Auto Klevenz-Einsatzheld',738,374,'#ffdc62',17,850);platformBadge(g,isSilverBase(job?.home)?logoRed:logo,738,410,142,40);
+ round(g,4,43,656,329,6,'#526976');g.drawImage(recoveryHeavyTop,0,0,900,450,6,45,652,325);
+ round(g,666,43,230,115,5,'#526976');g.drawImage(recoveryCopy,0,0,900,450,668,45,226,111);
+ tx(g,'90° · DRAUFSICHT',781,170,'#dbe8ec',11,850);drawFullEmployee(g,781,397,215,q,q>.9);tx(g,'SEITENANSICHT · HUBBRILLE',332,387,'#e2edf0',14,850);tx(g,recoveryStep('wheel',stage==='unload',q)?.[3]||'Bergung',332,414,'#ffdc62',18,850);
+ tx(g,chars[character]?.name||'Auto Klevenz-Einsatzheld',781,441,'#ffdc62',12,850);platformBadge(g,isSilverBase(job?.home)?logoRed:logo,781,416,128,26);
 }
 function serviceTaskComic(g,q){if(truck?.id!=='service'||!job?.special)return;if(job.opening){
  rect(g,0,0,900,450,'#253541');rect(g,0,64,900,326,'#63757d');for(let i=0;i<900;i+=48){rect(g,i,391,46,3,'#c7c9b9');rect(g,i,63,46,3,'#c7c9b9');}
@@ -1193,6 +1187,7 @@ function drawCarrierRecovery(g,q){
  rect(g,0,0,900,450,'#a6c1cb');rect(g,0,130,900,320,'#798480');for(let k=0;k<6;k++){let x=k*160;if(!spriteTile(g,3,0,x,14,160,148))rect(g,x+5,35,150,95,'#bfc9c5');}
  rect(g,0,227,900,223,'#68747b');line(g,[[0,371],[900,371]],'#dad6c8',3);
  const silver=isSilverBase(job?.home),mark=silver?logoRed:logo,legend=!!chars[character]?.legend;
+ recoveryComicBackdrop(g,unloading);recoveryDepthShadow(g,450,339,850,42);
  const unitY=172,unitH=164,unitX=20,unitW=858;
  g.save();if(legend)g.filter='sepia(.14) saturate(1.3)';const detailed=extremeSprite(g,silver?'carrier-side-silver':'carrier-side-yellow',unitX,unitY,unitW,unitH);g.restore();
  const positions=[126,295,505,659],levels=[unitY+119,unitY+45];
@@ -1209,7 +1204,7 @@ function drawCarrierRecovery(g,q){
   for(const xx of [80,400,710])line(g,[[xx,189],[xx,295]],'#273842',8);
   for(let i=0;i<count;i++)sideCar(g,154+i%4*146,Math.floor(i/4)===0?256:178,0,carrierColors[i],.82,customerModels[i%customerModels.length].id);
  }
- drawFullEmployee(g,840,415,130,q,q>.95);
+ drawFullEmployee(g,830,415,165,q,q>.95);
  round(g,20,16,860,48,7,'#162a34ed');tx(g,unloading?'ABLADEN · ZIEL '+(job.carrierIndex+1)+' VON 4':'ACHT-WAGEN-AUTOTRANSPORTER · BELADEN',450,39,'#ffe05a',20,900);
  round(g,18,390,690,40,7,'#172a35ed');tx(g,count+' / 8 Pkw auf dem Zug · '+(unloading?'Je zwei Pkw übergeben':'Fahrzeuge verladen und sichern'),360,410,'#ffe05a',14,850);
 }
@@ -2028,7 +2023,7 @@ function drawWorkingEmployee(g,x,y,q,overhead=false){
 }
 function disabledLorrySide(g,x,ground,lift,color){
  // Fictional broadside illustration, with the truck front visibly on the wheel lift.
- g.save();g.translate(x-107,ground);g.rotate(-Math.atan2(lift,198));g.translate(107,0);if(job?.special==='Wohnmobilbergung'){const img=extremeArt['build-camper-side'];if(extremeSprite(g,'build-camper-side',-194,-114,335,125)){paintedRollingWheels(g,img,-194,-114,335,125,[.26,.85,.85],lift*.16);g.restore();return;}round(g,-145,-117,257,94,9,'#24343d');round(g,-142,-115,251,90,8,'#e9e9dc');round(g,35,-109,65,58,8,'#d7e5df');poly(g,[[64,-104],[96,-82],[96,-54],[64,-54]],'#527d90','#233641',2);for(let dx of [-130,-74,-19]){round(g,dx,-101,42,35,3,'#334d5e');round(g,dx+3,-98,36,29,2,'#8ca8b6');line(g,[[dx+20,-98],[dx+20,-69]],'#465968',1);}round(g,-12,-62,32,36,3,'#c7cfc9');line(g,[[-138,-48],[30,-48],[56,-41]],'#51819a',5);rect(g,-141,-43,5,11,'#e65248');rect(g,102,-47,10,9,'#fff1c8');wheel(g,-107,-11,19);wheel(g,91,-11,20);g.restore();return;}if(extremeSprite(g,'lorry-side',-145,-117,258,128)){g.restore();return;}round(g,-145,-116,178,91,7,color);rect(g,-136,-105,156,73,'#b1b8bc');for(let i=-127;i<15;i+=25)rect(g,i,-100,2,63,'#7c8e96');
+ g.save();g.translate(x-107,ground);g.rotate(-Math.atan2(lift,198));g.translate(107,0);if(job?.special==='Wohnmobilbergung'){const img=extremeArt['build-camper-side'];if(extremeSprite(g,'build-camper-side',-194,-114,335,125)){paintedRollingWheels(g,img,-194,-114,335,125,[.26,.85,.85],lift*.16);g.restore();return;}round(g,-145,-117,257,94,9,'#24343d');round(g,-142,-115,251,90,8,'#e9e9dc');round(g,35,-109,65,58,8,'#d7e5df');poly(g,[[64,-104],[96,-82],[96,-54],[64,-54]],'#527d90','#233641',2);for(let dx of [-130,-74,-19]){round(g,dx,-101,42,35,3,'#334d5e');round(g,dx+3,-98,36,29,2,'#8ca8b6');line(g,[[dx+20,-98],[dx+20,-69]],'#465968',1);}round(g,-12,-62,32,36,3,'#c7cfc9');line(g,[[-138,-48],[30,-48],[56,-41]],'#51819a',5);rect(g,-141,-43,5,11,'#e65248');rect(g,102,-47,10,9,'#fff1c8');wheel(g,-107,-11,19);wheel(g,91,-11,20);g.restore();return;}if(extremeSprite(g,'lorry-side',-145,-117,258,128)){paintedRollingWheels(g,extremeArt['lorry-side'],-145,-117,258,128,[.285,.805,.83],lift*.16);g.restore();return;}round(g,-145,-116,178,91,7,color);rect(g,-136,-105,156,73,'#b1b8bc');for(let i=-127;i<15;i+=25)rect(g,i,-100,2,63,'#7c8e96');
  round(g,33,-106,79,80,7,'#d7e0e0');poly(g,[[77,-99],[101,-78],[101,-57],[77,-57]],'#456d80');rect(g,41,-96,30,34,'#577886');rect(g,102,-47,10,9,'#f4e3b8');round(g,-145,-27,255,12,4,'#293c47');wheel(g,-107,-11,19);wheel(g,-65,-11,19);wheel(g,91,-11,20);g.restore();
 }
 
@@ -2043,6 +2038,26 @@ function flatbedGeometry(q,unload){
  const angle=Math.atan2(axleFront-axleRear,halfAxle*2),cy=(axleRear+axleFront)/2-13.5;
  return {...p,rear,head,ry,hy,ground,length,carX,cy,angle,axleRear,axleFront};
 }
+// Dedicated illustrated recovery stage: independent of the driving camera.
+const recoveryChassisCache=new Map();
+function recoveryChassisSprite(g,kind,x,ground,w){
+ const art=extremeArt['recovery-chassis-atlas'];if(!art?.complete||!art.naturalWidth)return false;
+ const legend=!!chars[character]?.legend,silver=!legend&&isSilverBase(job?.home),key=kind+(silver?'-silver':'-yellow');
+ const crops={'heavy-yellow':[35,25,880,370],'heavy-silver':[970,25,885,370],'wheel-yellow':[65,442,822,374],'wheel-silver':[1000,442,825,374]};
+ let sprite=recoveryChassisCache.get(key);if(!sprite){const [sx,sy,sw,sh]=crops[key];sprite=document.createElement('canvas');sprite.width=sw;sprite.height=sh;const ctx=sprite.getContext('2d');ctx.drawImage(art,sx,sy,sw,sh,0,0,sw,sh);const data=ctx.getImageData(0,0,sw,sh);for(let i=3;i<data.data.length;i+=4){const a=data.data[i];data.data[i]=a<120?0:Math.min(255,(a-120)*1.89);}ctx.putImageData(data,0,0);recoveryChassisCache.set(key,sprite);}
+ const h=w*sprite.height/sprite.width;g.save();if(legend)g.filter='sepia(.25) saturate(1.35)';g.drawImage(sprite,x,ground-h,w,h);g.restore();
+ const mark=silver?logoRed:logo;doorLogo(g,mark,x+w*(kind==='heavy'?.84:.62),ground-h*(kind==='heavy'?.39:.49),w*(kind==='heavy'?.09:.19));return true;
+}
+function recoveryComicBackdrop(g,unloading=stage==='unload'){
+ const art=extremeArt['recovery-background'];
+ if(!art?.complete||!art.naturalWidth)return false;
+ const weather=String(job?.weather||'').toLowerCase(),snow=weather.includes('snow')||weather.includes('winter'),night=weather.includes('night')||weather.includes('nacht');
+ const cell=unloading?1:snow?3:night?2:0,w=art.naturalWidth/2,h=art.naturalHeight/2,sx=(cell%2)*w,sy=Math.floor(cell/2)*h,curb=h*.705;
+ g.drawImage(art,sx,sy,w,curb,0,0,900,242);g.drawImage(art,sx,sy+curb,w,h-curb,0,242,900,208);
+ if(unloading){const mark=isSilverBase(job?.home)?logoRed:logo;platformBadge(g,mark,448,65,136,35);}
+ return true;
+}
+function recoveryDepthShadow(g,x,y,w,h){g.save();const grad=g.createRadialGradient(x,y,0,x,y,w/2);grad.addColorStop(0,'#10151d80');grad.addColorStop(1,'#10151d00');g.translate(x,y);g.scale(1,h/w);g.translate(-x,-y);g.fillStyle=grad;g.fillRect(x-w/2,y-w/2,w,w);g.restore();}
 function drawFlatbedSide(g,q,color){
  const unloading=stage==='unload',pose=flatbedGeometry(q,unloading),{ground,rear,head,ry,hy,carX,cy,angle}=pose;
  const legend=!!chars[character]?.legend,silver=!legend&&isSilverBase(job?.home),mark=silver?logoRed:logo,accent=legend?'#dca927':silver?'#e92448':'#ffce17',ink='#263841';
@@ -2051,6 +2066,7 @@ function drawFlatbedSide(g,q,color){
  if(unloading){round(g,40,104,224,31,4,'#1b2529');platformBadge(g,mark,152,119,216,29);}
  rect(g,0,242,900,208,'#777d7c');for(let i=0;i<850;i++)rect(g,(i*73)%900,242+(i*37)%199,1.3,1.3,i%2?'#ffffff19':'#10252b20');
  line(g,[[0,344],[900,344]],'#bac2bc',4);for(let x=14;x<900;x+=124)line(g,[[x,410],[x+45,410]],'#e4e0ce',3);
+ recoveryComicBackdrop(g,unloading);recoveryDepthShadow(g,570,344,590,34);recoveryDepthShadow(g,carX,344,220,24);
  // Detailed comic chassis, fixed position while the flat deck slides.
  g.save();if(legend)g.filter='sepia(.75) saturate(1.7)';
  const detailed=extremeSprite(g,silver?'chassis-silver':'chassis-yellow',270,ground-192,580,194);g.restore();
@@ -2067,7 +2083,7 @@ function drawFlatbedSide(g,q,color){
  round(g,head-15,hy-19,17,18,3,'#334851');circle(g,head-7,hy-10,6,'#b1bfc5');
  if(q>.30&&q<.75&&pose.deploy>.05){line(g,[[head-7,hy-11],[carX+99,cy-18]],'#263038',4);line(g,[[head-7,hy-11],[carX+99,cy-18]],'#d9dbcf',1.5);}
  sideCar(g,carX,cy,angle,color,1.85,customerModel(job),false,pose.move*17);if(pose.locked&&pose.move>.97){for(let dx of [-36,36])line(g,[[carX+dx-10,cy-9],[carX+dx,cy-31],[carX+dx+10,cy-9]],accent,3);}
- drawFullEmployee(g,878,ground+3,132,q,q>.92);
+ drawFullEmployee(g,836,ground+30,170,q,q>.92);
  doorLogo(g,mark,780,ground-92,48);
  for(let x of [70,830]){poly(g,[[x-11,360],[x+11,360],[x,328]],'#ef882c',ink,2);line(g,[[x-6,347],[x+6,347]],'#f6f1dc',5);}
 }
@@ -2077,7 +2093,8 @@ function drawSideRecovery(g,q,type,color){
   for(let k=0;k<7;k++){let x=k*145-20;let col=(k+1)%3;round(g,x+13,130,130,103,4,'#768976');if(!spriteTile(g,col,0,x,75,151,170)){rect(g,x,130,130,108,'#d3c8b7');rect(g,x,100,130,41,'#a06b44');}if(k%2===0)detailedTree(g,x+12,135,35);}
   if(stage==='unload'){round(g,31,86,269,150,6,'#858d90');spriteTile(g,3,0,30,50,270,190);const brand=isSilverBase(job?.home)?logoRed:logo;if(brand.complete&&brand.naturalWidth){round(g,95,144,153,31,3,'#1b2529');g.drawImage(brand,225,363,1665,516,105,145,131,28);}}
  rect(g,0,242,900,208,'#727572');rect(g,0,343,900,107,'#5a5d5c');for(let i=0;i<1200;i++){let px=(i*67)%900,py=243+(i*97)%201;rect(g,px,py,1.3,1,i%2?'#ffffff10':'#292b2e20');}line(g,[[0,344],[900,344]],'#adb4b5',4);for(let x=25;x<900;x+=130)line(g,[[x,410],[x+56,410]],'#e4e0ce',4);
- sideChassis(g,ground,type==='heavy');
+ recoveryComicBackdrop(g);recoveryDepthShadow(g,532,344,500,35);recoveryDepthShadow(g,180,344,300,30);
+ if(type==='crane')sideChassis(g,ground,false);else if(!recoveryChassisSprite(g,'heavy',310,ground,455))sideChassis(g,ground,true);
  if(type==='crane'){
   const p=craneRecoveryPose(q),legend=!!chars[character]?.legend,silver=!legend&&isSilverBase(job?.home),mark=silver?logoRed:logo,accent=legend?'#dca927':silver?'#e92448':'#ffce17';
   const deckY=ground-60,bx=615,by=deckY-13;
@@ -2100,15 +2117,15 @@ function drawSideRecovery(g,q,type,color){
   }
   sideCar(g,x,carY,0,color,1.30,customerModel(job));
   doorLogo(g,mark,703,ground-74,46);
-  drawFullEmployee(g,826,ground+3,126,q,q>.92);
+  drawFullEmployee(g,813,ground+30,170,q,q>.92);
  }else{
   let deploy=ease((q-.08)/.27),lift=ease((q-.38)/.43)*25;
-  round(g,325,ground-92,280,42,7,isSilverBase(job?.home)?'#c2cbd0':'#f3c322');rect(g,337,ground-78,116,22,'#425c65');tx(g,'SCHWERLAST',505,ground-70,'#293943',13,850);line(g,[[495,ground-95],[535,ground-145],[584,ground-95]],'#233a46',15);
+  // Detailed illustrated heavy vehicle body is drawn above; only the moving underlift is rendered separately.
   let x=170+deploy*28,frontX=x+91,frontY=ground-lift-11;
   line(g,[[345,ground-43],[345-30*deploy,ground-35-lift*.45],[frontX,frontY+14]],'#202d34',18);line(g,[[345,ground-43],[345-30*deploy,ground-35-lift*.45],[frontX,frontY+14]],isSilverBase(job?.home)?'#df3450':'#f6c52a',10);
   disabledLorrySide(g,x,ground,lift,color);
   if(deploy>.65){line(g,[[frontX-18,frontY+18],[frontX+18,frontY+18]],'#ffcf24',7);line(g,[[frontX-18,frontY+18],[frontX-18,frontY+4]],'#374b54',6);line(g,[[frontX+18,frontY+18],[frontX+18,frontY+4]],'#374b54',6);}
-  drawWorkingEmployee(g,781,ground-1,q);
+  drawFullEmployee(g,815,ground+3,156,q,q>.92);
  }
  round(g,16,385,868,42,8,'#162b36dc');let caption=type==='crane'?(q<.26?'Kran positionieren':q<.7?'Pkw wird angehoben und über das Plateau bewegt':'Pkw auf dem Plateau'):(q<.35?'Hubbrille wird ausgefahren':q<.82?'Vorderachse wird angehoben':'Fahrzeug in Transportstellung');
  tx(g,caption+(stage==='unload'?' · Abladen':''),450,406,'#ffe180',16,850);
@@ -2858,7 +2875,7 @@ function confirmNewCareer(){
 }
 function returningGameMenu(){
  const hasSave=returningPlayer||restoredMission||hasCareerProgress();
- openModal('<div class="startJourneyLayout"><div id="startJourneyControls"><div class="eyebrow">Auto Klevenz · v2.1.4</div><h2>'+(hasSave?'Willkommen zurück!':'Willkommen bei Auto Klevenz!')+'</h2><p>Wähle, wie du spielen möchtest. <strong>Je jünger du bist, desto einfacher ist das Spiel.</strong> Deine Altersgruppe bestimmt die Fahrhilfe, die Quizfragen und die Bedienung.</p>'+(hasSave?'<div class="result"><div><span>Auto Klevenz-Taler</span><b>'+taler.toLocaleString('de-DE')+'</b></div><div><span>Einsätze</span><b>'+score+'</b></div></div>'+(restoredMission&&job?'<div class="field"><span>Aktueller Auftrag</span><strong>'+job.title+'</strong></div>':''):'')+'<button id="resumeSaved" class="primary" '+(!hasSave?'disabled':'')+'>Spielstand fortsetzen</button><button id="newGame" class="'+(hasSave?'secondary':'primary')+'">Neues Spiel</button>'+(!hasSave?'<small class="companyNotice">Auf diesem Gerät ist noch kein Spielstand vorhanden.</small>':'')+ '<p class="companyNotice">Deine Altersgruppe wählst du im nächsten Schritt. Ein neues Spiel löscht deinen bisherigen Spielstand erst nach Bestätigung.</p>'+ '</div>'+startCareerOverview()+'</div>');$('modal').classList.add('startCareerModal');
+ openModal('<div class="startJourneyLayout"><div id="startJourneyControls"><div class="eyebrow">Auto Klevenz · v2.1.5</div><h2>'+(hasSave?'Willkommen zurück!':'Willkommen bei Auto Klevenz!')+'</h2><p>Wähle, wie du spielen möchtest. <strong>Je jünger du bist, desto einfacher ist das Spiel.</strong> Deine Altersgruppe bestimmt die Fahrhilfe, die Quizfragen und die Bedienung.</p>'+(hasSave?'<div class="result"><div><span>Auto Klevenz-Taler</span><b>'+taler.toLocaleString('de-DE')+'</b></div><div><span>Einsätze</span><b>'+score+'</b></div></div>'+(restoredMission&&job?'<div class="field"><span>Aktueller Auftrag</span><strong>'+job.title+'</strong></div>':''):'')+'<button id="resumeSaved" class="primary" '+(!hasSave?'disabled':'')+'>Spielstand fortsetzen</button><button id="newGame" class="'+(hasSave?'secondary':'primary')+'">Neues Spiel</button>'+(!hasSave?'<small class="companyNotice">Auf diesem Gerät ist noch kein Spielstand vorhanden.</small>':'')+ '<p class="companyNotice">Deine Altersgruppe wählst du im nächsten Schritt. Ein neues Spiel löscht deinen bisherigen Spielstand erst nach Bestätigung.</p>'+ '</div>'+startCareerOverview()+'</div>');$('modal').classList.add('startCareerModal');
  $('resumeSaved').onclick=()=>{if(hasSave)agePrompt(continueSavedGame,false,true);};
  $('newGame').onclick=()=>hasSave?confirmNewCareer():resetAndStartNewGame();if(window.GameAccount){const b=document.createElement('button');b.textContent='Spielerkonto · Code anzeigen';b.className='secondary';b.onclick=()=>window.GameAccount.manage();$('startJourneyControls').appendChild(b);}
 }
