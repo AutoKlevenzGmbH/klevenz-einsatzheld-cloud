@@ -22,3 +22,15 @@ Grundlage 2.2.4; das Layout aus 2.2.3 mit illustrierten Phasen links und laufend
 
 ### 2.2.6 – Zwei Radiosender
 Klevenz FM PRO ist bei jedem Spielstart vorausgewählt und ausgeschaltet. Kropu Balkan FM enthält die drei vom Betreiber gelieferten MP3-Dateien. Alle sieben Titel bleiben einzeln herunterladbar. Die Playlist bleibt beim Senderwechsel getrennt, und der Radioknopf ist in der Bergung erreichbar.
+
+### 2.2.8 – Handy-Radio
+Direkter Senderwechsel in der Kopfzeile. Beide Sender bleiben fest oben im Radiomenü; nur Wiedergabe- und Download-Details scrollen. Kein automatischer Fokus auf den Wiedergabe-Knopf.
+
+### 2.2.8 – Deutsch und Hrvatski
+Nur PRO: Sprachauswahl am Ladebildschirm und Startmenü; Auswahl lokal gespeichert. Oberfläche, zahlreiche Aufträge, Quizfragen und Animationstexte werden übersetzt; eingebettete Beschriftungen in Comic-Artwork, Namen und Songtitel bleiben unverändert. Seltene dynamische Texte können noch deutsch sein. Radio-Korrektur von 2.2.7 bleibt erhalten. Keine Änderung der Spielstände, D1-Datenbank oder Worker-Konfiguration.
+
+### 2.2.9 – Türkçe
+Dritte Sprachauswahl in PRO. Deutscher und kroatischer Sprachumfang bleiben erhalten. Türkischer Wortschatz und Sätze sind in allen bisherigen Übersetzungsbereichen enthalten. Radio bleibt unverändert bis die türkischen Titel geliefert werden.
+
+### 2.2.10 – Drei Radiosender
+Beim Start und beim Sprachenwechsel wird der passende Sender ausgewählt. Radio bleibt beim Start aus. Manuelle Senderwahl, zehn einzeln herunterladbare Titel, alle bisherigen Funktionen bleiben erhalten.

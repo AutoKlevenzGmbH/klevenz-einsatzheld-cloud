@@ -20,6 +20,15 @@ const assert=require('node:assert/strict');
 const run=x=>vm.runInContext(x,env);
 (async()=>{
  assert.equal(run('musicEnabled'),false);assert.equal(run('radioPlayer'),null);
+ // Station changes from the always-visible toolbar even when music is off.
+ assert.equal(get('quickStationName').textContent,'Klevenz FM');
+ run("$('radioStationQuick').onclick()");assert.equal(run('radioStation'),'balkan');assert.equal(run('radioIndex'),4);assert(!run('musicEnabled'));assert.equal(get('quickStationName').textContent,'Balkan FM');
+ run("$('radioStationQuick').onclick()");assert.equal(run('radioStation'),'anadolu');assert.equal(run('radioIndex'),7);assert(!run('musicEnabled'));run("$('radioStationQuick').onclick()");assert.equal(run('radioStation'),'klevenz');assert.equal(run('radioIndex'),0);
+ // Opening cannot jump past the station picker; no programmatic focus/scroll.
+ run("radioHintAcknowledged=false;radioUpdateAcknowledged=false;$('radioPanel').hidden=true;$('radioBody').scrollTop=123;$('radioPanel').scrollTop=22;$('radioToggle').onclick()");
+ assert.equal(get('radioBody').scrollTop,0);assert.equal(get('radioPanel').scrollTop,0);
+ run("closeRadioPanel();radioHintShown=false");
+
  run("portraitBlocked=false;rotationPaused=false;rotationExit=false;paused=false;$('splash').hidden=true;$('radioPanel').hidden=true;stage='drive';showRadioHint()");
  assert.equal(run('radioHintShown'),true);assert.equal(get('radioHeroHint').hidden,false);
  run("hideRadioHint();showRadioHint()");assert.equal(get('radioHeroHint').hidden,false);
@@ -30,7 +39,7 @@ const run=x=>vm.runInContext(x,env);
  assert(markup.includes('Auch bei Einsatzhelden darf Musik nicht fehlen!'));
  run("portraitBlocked=false;rotationPaused=false;rotationExit=false;document.hidden=false;$('splash').hidden=true;stage='drive';paused=false;masterSoundEnabled=true;musicEnabled=true;activateMusic()");
  await new Promise(r=>setImmediate(r));
- assert.equal(run('radioTracks.length'),7);assert.equal(run('radioStation'), 'klevenz');
+ assert.equal(run('radioTracks.length'),10);assert.equal(run('radioStation'), 'klevenz');
  assert.equal(run('radioPlayer.paused'),false);
  assert.equal(run('radioPlayer.src'),'/audio/radio/track-1.mp3');
  run('radioNext(1)');await new Promise(r=>setImmediate(r));assert.equal(run('radioIndex'),1);
@@ -73,7 +82,19 @@ const run=x=>vm.runInContext(x,env);
  for(let i=0;i<8;i++){run('radioShuffle=true;radioNext(1)');assert(run('radioIndex>=4&&radioIndex<=6'));}
  run("stage='unload';selectRadioStation('klevenz')");await new Promise(r=>setImmediate(r));assert.equal(run('radioIndex'),0);assert(!run('radioPlayer.paused'));
  run("selectRadioStation('balkan');resetRadioAtGameStart()");assert.equal(run('radioStation'),'klevenz');assert.equal(run('radioIndex'),0);assert(!run('musicEnabled'));assert(run('radioPlayer.paused'));
- assert.equal(storage.getItem('ak-comic-radio-two-stations-ack'),'1');
+ assert.equal(storage.getItem('ak-comic-radio-three-stations-ack'),'1');
+ for(const [lang,station,index] of [['hr','balkan',4],['tr','anadolu',7],['de','klevenz',0]]){
+   run("akLanguage="+JSON.stringify(lang)+";resetRadioAtGameStart()");
+   assert.equal(run('radioStation'),station);assert.equal(run('radioIndex'),index);assert(!run('musicEnabled'));
+   run('radioNext(-1)');assert(run('radioStations[radioStation].indices.includes(radioIndex)'));
+ }
+ run("radioShuffle=false;selectRadioStation('anadolu');radioNext(1)");assert.equal(run('radioIndex'),8);assert.equal(run('radioPlayer.src'),'/audio/radio/anadolu-2.mp3');
+ run("resetRadioAtGameStart()");assert.equal(run('radioStation'),'klevenz');
+ // Real language setter, with presentation-only DOM rendering stubbed.
+ run("akPlaceLanguageChoices=()=>{};akTranslateTree=()=>{};setAkLanguage('hr')");assert.equal(run('radioStation'),'balkan');assert(!run('musicEnabled'));
+ run("setAkLanguage('tr')");assert.equal(run('radioStation'),'anadolu');assert.equal(run('radioIndex'),7);assert.equal(storage.getItem('ak-pro-language'),'tr');
+ run("selectRadioStation('klevenz')");assert.equal(run('akLanguage'),'tr');assert.equal(run('radioStation'),'klevenz');
+ run("setAkLanguage('de')");assert.equal(run('radioStation'),'klevenz');
  run("setMasterSound(false)");assert(run('radioPlayer.paused'));assert(run('backgroundPlayer.paused'));
  
  run("masterSoundEnabled=true;engineSoundEnabled=true;splashClosing=false;$('splash').hidden=false;startIntroIgnition({})");await new Promise(r=>setImmediate(r));
@@ -83,5 +104,5 @@ const run=x=>vm.runInContext(x,env);
  const path=require('path');for(let i=1;i<=4;i++)assert(fs.statSync(path.join(__dirname,'../public/audio/radio/track-'+i+'.mp3')).size>100000);
  assert(fs.statSync(path.join(__dirname,'../public/audio/truck-ignition.mp3')).size>10000);
  assert(markup.includes('splashAudioHint'));assert(markup.includes('id="radioToggle"'));assert(markup.includes('id="soundToggle"'));
- console.log('PASS seven tracks, separated radio stations, radio controls, continuous recovery/unload, adaptive volume, master mute, ignition, startup audio guide');
+ console.log('PASS ten tracks, separated radio stations, radio controls, continuous recovery/unload, adaptive volume, master mute, ignition, startup audio guide');
 })().catch(e=>{console.error(e);process.exit(1)});
