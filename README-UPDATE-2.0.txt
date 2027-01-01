@@ -1,14 +1,35 @@
-AUTO KLEVENZ – EINSATZHELD | DOPPELVERSION 2.0.7
+AUTO KLEVENZ PRO | Vollständiges Cloudflare-Update 2.0.17
+1. ZIP entpacken. In GitHub Desktop das bestehende Repository für klevenz-einsatzheld-cloud öffnen.
+2. Inhalt des ZIP (public, src, tests, wrangler.jsonc, package.json, schema.sql, README-Dateien, .gitignore) in den Repository-Hauptordner kopieren. Vorhandene Dateien ersetzen. Den .git-Ordner nicht löschen.
+3. Summary: Update 2.0.17 - Auto Klevenz PRO Radio und Motorstart
+4. Commit to main, Push origin. Cloudflare Deploy grün abwarten.
+5. Spiel starten: https://klevenz-einsatzheld-cloud.dennisselecta.workers.dev/
+6. PRO auswählen. Im Ladebildschirm mit Ton starten, Motorstart prüfen. Im Spiel ♫ öffnen und 4 Titel, Lautstärke und Radio AUS testen. Auf- und Abladen: Musik läuft leiser weiter. Classic mit bisherigem Konto prüfen.
+Keine D1-Neuinitialisierung! Die vorhandene Datenbank und ADMIN_TOKEN in Cloudflare bleiben unverändert. Kein neuer Worker nötig.
+Hinweis: Die vier Musikdateien werden nicht beim ersten Laden des Service Workers vorab heruntergeladen; sie laden bei Wiedergabe. Die ZIP-Datei enthält die Originaldateien.
+Neue PRO-Version: 2.0.17. Classic unverändert. Online-Konten, Admin-Statistik und bestehende Spielstände unverändert im Code.
+17 lokale automatisierte Tests prüfen Programmlogik und API mit Testdaten (alle bestanden). Kein Live-Deploy und kein Browser- oder Mobilgerät-Praxistest.
+
+NEU seit 2.0.12:
+- Neue Comic-Grafiken: detailliertere Dächer/Bäume, Stützpunkte, Fahrzeuge in Draufsicht, 12 Comic-Fahrzeugauswahlbilder, freigestellte Logos.
+- Vier vom Betreiber bereitgestellte Radiosongs, Titelwahl, Mix, vorher/nachher, gespeicherte Einstellungen, separates Radio Aus.
+- Lauterer Musikmix, gezielte Lautstärkeregelung für Motor, Arbeitsgeräusche, Funk, Musik, Hupe/Sirene. Automatische Absenkung bei Meldungen und Warnsignalen.
+- Intro mit 4,5 Sekunden LKW-Motorstart, überspringbar. Lautloser Start möglich.
+- Radio spielt bei Verladung weiter; etwas leiser als bei Fahrt.
+- Ladebildschirm erklärt ♫ Radio, 🔊 Gesamtton und ? einzelne Geräuschregler.
+
+BISHERIGE ENTWICKLUNG:
+AUTO KLEVENZ – EINSATZHELD | DOPPELVERSION 2.0.12
 
 1. ZIP entpacken. In GitHub Desktop das bestehende Cloudflare-Repository öffnen.
 2. Inhalt (public, src, tests, wrangler.jsonc, package.json, schema.sql, README) in dessen Hauptordner kopieren und Dateien ersetzen. Den .git-Ordner nicht löschen!
-3. Commit: Update 2.0.7 - E-Mail-Konto und Comic-Kran
+3. Commit: Update 2.0.12 - Auto Klevenz PRO
 4. Push origin. Cloudflare Deploy grün abwarten.
 5. Unter https://klevenz-einsatzheld-cloud.dennisselecta.workers.dev/ beide Versionen starten.
 
 Vor dem Update vorhandenes Repo sichern. D1-Bindung und ADMIN_TOKEN bleiben unverändert. Die neuen E-Mail-Tabellen werden beim ersten Login automatisch angelegt (schema.sql enthält auch die Definitionen). Keine Löschung oder Neuinitialisierung der bestehenden D1-Datenbank nötig: alte Classic-Spielstände werden automatisch im vorhandenen Datenbankfeld erhalten, Comic hat einen separaten Speicher. Der gemeinsame Spielercode bleibt. Admin-Statistik zählt weiterhin Spielerkonten.
 
-Prüfung: Mit bisherigem Code Classic öffnen, Spielstand prüfen, Comic neu starten und danach Classic wieder öffnen. Alte Version: Build 0.9.33, Comic: Build 2.0.7. Neue Versionen wurden lokal getestet, Live-Deploy und Safari/Android bitte am Gerät prüfen.
+Prüfung: Mit bisherigem Code Classic öffnen, Spielstand prüfen, Comic neu starten und danach Classic wieder öffnen. Alte Version: Build 0.9.33, PRO: Build 2.0.12. Neue Versionen wurden lokal getestet, Live-Deploy und Safari/Android bitte am Gerät prüfen.
 
 Zoom-Update: Comic-Fahrkamera 14 % weiter herausgezoomt, Classic unverändert. Bereits vorhandene Worker-Datei nicht ersetzen, wenn nur das Zoom-Paket verwendet wird.
 
@@ -26,3 +47,26 @@ Neu 2.0.6: Eigener Fahrer zum Start; Mitarbeiter nach 20, 40, 60, 80, 100, 125, 
 Neu 2.0.7: Freiwillige E-Mail-Anmeldung mit Passwort (mindestens 10 Zeichen), alternativ unverändert Spielercode. Bestehende Konten können im Spielerkonto eine E-Mail verknüpfen, ohne ihren Fortschritt zu verlieren. Keine E-Mail-Bestätigung oder Passwort-Zurücksetzung per E-Mail ohne Maildienst; Spielercode sicher aufbewahren. Anmeldungen auf mehreren Geräten nutzen denselben Cloud-Spielstand. Comic: Hauptstützpunkte Kronau/St. Leon-Rot rund 880 statt 303 Karteneinheiten auseinander, alte Fahrzeugpositionen bei Bedarf auf die vorhandene Straße zurückgesetzt. Comic-Kranwagen als eigene orthografische Sprites in gelb, silber/rot und gold.
 
 Neu 2.0.8: Gemeinsamer Ton-Schalter für beide Versionen im Versionsmenü, Ladebildschirm, HUD und Pausenmenü. Alle Audiokanäle werden sofort stummgeschaltet; die Einstellung bleibt lokal gespeichert. Einzelne Ton-Einstellungen bleiben erhalten. Classic Build 0.9.34, Comic Build 2.0.8. Worker und Datenbank unverändert.
+
+Neu 2.0.9 (nur Comic): längere Anfahrt mit routenbasiertem Abfahrtsstützpunkt, illustriertes Schwerlastfahrzeug und Lkw-Dachdetails, Hupe H/Knopf und Unfall-Sirene am Auftrag und Einsatzort (Ton-Schalter gilt), grün markierte Fahrzeugwahl U6 ohne Strafe, Wetter/Nacht, fiktive Baustellenumleitungen, Teamfahrzeug, neue Auftragsvarianten, Tank/Pflege, Sterne, Tagesziel, langfristige Karrierestufen und Fahrzeug-Upgrades. Zusatzwerte im bisherigen Cloud-Spielstand; kein D1-Schemawechsel. Version 1.0 unverändert.
+
+
+Neu 2.0.10 – AUTO KLEVENZ PRO:
+- Comic-Version umbenannt; Classic 1.0, Worker und D1 bleiben identisch zur 2.0.9.
+- Kompakte Auftragsübersicht mit Vorschau und sichtbaren Aktionen. Auf sehr kleinen Displays notfalls scrollfähig.
+- Acht-Wagen-Autotransporter ab 120 Einsätzen und freigeschaltetem Südgebiet: fiktive Auslandsmission, vier Abladestellen mit je zwei Pkw und gespeichertem Zwischenstand. Beide Decks in Seitenansicht, obere Ebene und Fahrzeuganzahl während der Fahrt in Draufsicht. Stilisiert.
+- Fahrzeugöffnungen nach Berechtigungsprüfung als abstrahierte Spielanimation ohne Öffnungstechniken. Verlorene Schlüssel, Elektronikfehler, Ersatzschlüssel, Steuergeräte und Zündschlösser führen zur gemeinsamen Auto Klevenz Werkstatt mit DK-Coding. Bestehende DK-Coding-Stufen Kronau 45 / St. Leon-Rot 90 Hauptaufträge bleiben.
+- Kunden bedanken sich persönlich per Comic-Sprechblase. Werkstatt-Rückmeldungen, Abholbonus und Weitertransport bei nicht reparablen Fahrzeugen bleiben.
+- Empfang ab 30, Buchhaltung ab 55, Mietwagen, Teilebestellung, Bonusaufgaben, Teamfeiern (u.a. Grillfest). Neu ergänzte Bürofiguren sind stilisierte Platzhalter, keine Originalporträts.
+- Hydraulik, Seilwinde, Sicherungen und Foto-Geräusch variieren je Arbeitsschritt (synthetische Spielgeräusche, keine Originalaufnahmen); leiser Funk, kurzes Genuschel optional und standardmäßig aus, getrennte Lautstärken, Hauptschalter.
+- Vorhandene Comic-Art plus neu gezeichnete, vereinfachte animierte Szenen. Kein echtes Navigationsmaterial.
+- 16 lokale automatisierte Tests bestanden. Kein Live-Deploy und kein Test auf echten iPhone-/Android-Geräten erfolgt. Nach Upload auf Geräten prüfen; Datenbank nicht neu initialisieren.
+
+Neu 2.0.12 – Comic-Fahrzeug-Grafikupdate:
+- 17 eigenständig generierte Fahrzeug-Sprites (Achterzug gelb/silber, getrennte Zugmaschine/Anhänger in Dachansicht, Pkw-Seitenansichten, gelbe/silberne Fahrgestelle, Lkw, Schwerlast, Pannenhilfe, Wohnmobil).
+- Fahrzeugwahl und Fahrmodus nutzen die illustrierten Spielgrafiken, keine Original-Fahrzeugfotos in der PRO-Auswahl.
+- Beide Verladefenster zeigen Comic-Grafiken. Bewegliches Plateau/Kran/Hydraulik weiterhin live aus dem Spiel.
+- Neutral gezeichnete Fahrzeuge, keine bewusst hinzugefügten Fremdmarken; marken- oder designrechtliche Freigabe wurde nicht geprüft.
+- Keine Änderung an Classic, Worker, Datenbank oder Spielständen; keine D1-Neuinitialisierung. Für den Live-Test Safari/Android bitte am Gerät prüfen.
+
+2.0.12: Flacheres, nach hinten gleitendes Plateau mit Bodenkontakt; Auf- und Abladen in zwei synchronen Live-Ansichten in der Farbe des Einsatzfahrzeugs (Kronau gelb, St. Leon-Rot silber/rot). Goldene Legende bleibt gold. Original-Logos auch auf Hubbrille, Pannenhilfe und Achterzug. Keine Datenbankmigration.

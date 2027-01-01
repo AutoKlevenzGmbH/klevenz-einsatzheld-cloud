@@ -1,3 +1,17 @@
+# Auto Klevenz PRO – Release 2.0.17
+Siehe README-UPDATE-2.0.txt für das vollständige Update, Installationsanleitung und Änderungen. Classic und PRO bleiben verfügbar; Cloudflare D1 und ADMIN_TOKEN bleiben bestehen. Die Veröffentlichung der vier bereitgestellten Songs setzt ausreichende Nutzungsrechte voraus.
+
+Neu 2.0.12 – AUTO KLEVENZ PRO:
+- Comic-Version umbenannt; Classic 1.0, Worker und D1 bleiben identisch zur 2.0.9.
+- Kompakte Auftragsübersicht mit Vorschau und sichtbaren Aktionen. Auf sehr kleinen Displays notfalls scrollfähig.
+- Acht-Wagen-Autotransporter ab 120 Einsätzen und freigeschaltetem Südgebiet: fiktive Auslandsmission, vier Abladestellen mit je zwei Pkw und gespeichertem Zwischenstand. Beide Decks in Seitenansicht, obere Ebene und Fahrzeuganzahl während der Fahrt in Draufsicht. Stilisiert.
+- Fahrzeugöffnungen nach Berechtigungsprüfung als abstrahierte Spielanimation ohne Öffnungstechniken. Verlorene Schlüssel, Elektronikfehler, Ersatzschlüssel, Steuergeräte und Zündschlösser führen zur gemeinsamen Auto Klevenz Werkstatt mit DK-Coding. Bestehende DK-Coding-Stufen Kronau 45 / St. Leon-Rot 90 Hauptaufträge bleiben.
+- Kunden bedanken sich persönlich per Comic-Sprechblase. Werkstatt-Rückmeldungen, Abholbonus und Weitertransport bei nicht reparablen Fahrzeugen bleiben.
+- Empfang ab 30, Buchhaltung ab 55, Mietwagen, Teilebestellung, Bonusaufgaben, Teamfeiern (u.a. Grillfest). Neu ergänzte Bürofiguren sind stilisierte Platzhalter, keine Originalporträts.
+- Hydraulik, Seilwinde, Sicherungen und Foto-Geräusch variieren je Arbeitsschritt (synthetische Spielgeräusche, keine Originalaufnahmen); leiser Funk, kurzes Genuschel optional und standardmäßig aus, getrennte Lautstärken, Hauptschalter.
+- Vorhandene Comic-Art plus neu gezeichnete, vereinfachte animierte Szenen. Kein echtes Navigationsmaterial.
+- 16 lokale automatisierte Tests bestanden. Kein Live-Deploy und kein Test auf echten iPhone-/Android-Geräten erfolgt. Nach Upload auf Geräten prüfen; Datenbank nicht neu initialisieren.
+
 # Auto Klevenz – Einsatzheld · Update 2.0.7
 
 Vollständiges Worker-Projekt inklusive bisheriger Spielgrafik, Mechanikern, DK-Coding und Update-Hinweis. Enthält Classic und Comic, freiwillige E-Mail-Anmeldung mit Passwort, Spielercodes, Cloud-Spielstand und geschützte Spielerstatistik. Bei bestehendem Projekt genügt das vollständige Hochladen per GitHub Desktop; die D1-Datenbank und den ADMIN_TOKEN nicht löschen.
@@ -51,3 +65,12 @@ Version 0.9.31: Eigenständiger Lkw mit sichtbarer Hubbrille hinter dem Schwerla
 Version 0.9.32: Safari-Viewport mit dynamischen Browserleisten, Safe Areas, Querformat auch auf Touch-Tablets, kleinere HUD-Elemente, scrollbare Dialoge und Hinweis auf Home-Bildschirm bei nicht verfügbarem Vollbild. Keine DB-Schemaänderung. Bei bestehendem Deployment genügt der Austausch von public/index.html, public/game.js und public/sw.js.
 
 Neu 2.0.8: Gemeinsamer Ton-Schalter für beide Versionen im Versionsmenü, Ladebildschirm, HUD und Pausenmenü. Alle Audiokanäle werden sofort stummgeschaltet; die Einstellung bleibt lokal gespeichert. Einzelne Ton-Einstellungen bleiben erhalten. Classic Build 0.9.34, Comic Build 2.0.8. Worker und Datenbank unverändert.
+
+Neu 2.0.9 (nur Comic): längere Anfahrt mit routenbasiertem Abfahrtsstützpunkt, illustriertes Schwerlastfahrzeug und Lkw-Dachdetails, Hupe H/Knopf und Unfall-Sirene am Auftrag und Einsatzort (Ton-Schalter gilt), grün markierte Fahrzeugwahl U6 ohne Strafe, Wetter/Nacht, fiktive Baustellenumleitungen, Teamfahrzeug, neue Auftragsvarianten, Tank/Pflege, Sterne, Tagesziel, langfristige Karrierestufen und Fahrzeug-Upgrades. Zusatzwerte im bisherigen Cloud-Spielstand; kein D1-Schemawechsel. Version 1.0 unverändert.
+
+Neu 2.0.12 – Comic-Fahrzeug-Grafikupdate:
+- 17 eigenständig generierte Fahrzeug-Sprites (Achterzug gelb/silber, getrennte Zugmaschine/Anhänger in Dachansicht, Pkw-Seitenansichten, gelbe/silberne Fahrgestelle, Lkw, Schwerlast, Pannenhilfe, Wohnmobil).
+- Fahrzeugwahl und Fahrmodus nutzen die illustrierten Spielgrafiken, keine Original-Fahrzeugfotos in der PRO-Auswahl.
+- Beide Verladefenster zeigen Comic-Grafiken. Bewegliches Plateau/Kran/Hydraulik weiterhin live aus dem Spiel.
+- Neutral gezeichnete Fahrzeuge, keine bewusst hinzugefügten Fremdmarken; marken- oder designrechtliche Freigabe wurde nicht geprüft.
+- Keine Änderung an Classic, Worker, Datenbank oder Spielständen; keine D1-Neuinitialisierung. Für den Live-Test Safari/Android bitte am Gerät prüfen.

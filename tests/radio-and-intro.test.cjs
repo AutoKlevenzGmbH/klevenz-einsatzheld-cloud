@@ -1,0 +1,47 @@
+const vm=require('vm'),fs=require('fs');
+const src=fs.readFileSync(require('path').join(__dirname,'../public/comic/game.js'),'utf8');
+const markup=fs.readFileSync(require('path').join(__dirname,'../public/comic/index.html'),'utf8');
+const nodes=new Map();
+const gradient={addColorStop(){}};
+const gfx=new Proxy({}, {get(o,k){if(k in o)return o[k];if(k==='createLinearGradient'||k==='createRadialGradient')return ()=>gradient;if(k==='measureText')return ()=>({width:50});if(k==='getImageData')return ()=>({data:new Uint8ClampedArray(16)});return ()=>{};},set(o,k,v){o[k]=v;return true;}});
+class Node{constructor(id){this.id=id;this.width=900;this.height=450;this.clientWidth=1000;this.clientHeight=600;this.offsetWidth=1000;this.offsetHeight=600;this.classList={add(){},remove(){},toggle(){},contains(){return false}};this.style={setProperty(){}};this.hidden=id==='splash'?false:true;this.dataset={};}getContext(){return gfx;}getBoundingClientRect(){return {width:1000,height:600,x:0,y:0,left:0,top:0};}querySelector(q){return get(q);}querySelectorAll(){return [];}setAttribute(){}addEventListener(){}appendChild(){}insertBefore(){}remove(){}focus(){}closest(){return null;}matches(){return false;}set innerHTML(x){this.html=x;for(const m of x.matchAll(/id="([^"]+)"/g))get(m[1]);}get innerHTML(){return this.html||'';}}
+function get(id){if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id);}
+for(const x of markup.matchAll(/id="([^"]+)"/g))get(x[1]);
+const local=new Map(),storage={getItem:k=>local.get(k)||null,setItem:(k,v)=>local.set(k,v),removeItem:k=>local.delete(k)};
+const doc={getElementById:get,createElement:t=>new Node(t),querySelector:get,querySelectorAll:()=>[],body:get('body'),documentElement:get('html'),addEventListener(){},hidden:false};
+function Image(){this.complete=false;this.naturalWidth=0;}
+class FakeAudio{constructor(){this.paused=true;this.events={};this.volume=1;this.src='';this.muted=false;}setAttribute(){}addEventListener(k,f){this.events[k]=f;}play(){this.paused=false;this.events.play?.();return Promise.resolve();}pause(){this.paused=true;this.events.pause?.();}}
+let callback;const env={Audio:FakeAudio,document:doc,window:null,screen:{width:1000,height:600,orientation:{type:'landscape-primary'}},navigator:{userAgent:'test',maxTouchPoints:0},localStorage:storage,sessionStorage:storage,Image,performance:{now:()=>1000},requestAnimationFrame:cb=>{callback=cb},cancelAnimationFrame(){},setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},innerWidth:1000,innerHeight:600,devicePixelRatio:1,HTMLElement:Node,HTMLButtonElement:Node,matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},removeEventListener(){},URL,console};
+env.window=env;vm.createContext(env);
+vm.runInContext(src,env,{timeout:15000});
+
+
+const assert=require('node:assert/strict');
+const run=x=>vm.runInContext(x,env);
+(async()=>{
+ run("portraitBlocked=false;rotationPaused=false;rotationExit=false;document.hidden=false;$('splash').hidden=true;stage='drive';paused=false;masterSoundEnabled=true;musicEnabled=true;activateMusic()");
+ await new Promise(r=>setImmediate(r));
+ assert.equal(run('radioTracks.length'),4);
+ assert.equal(run('radioPlayer.paused'),false);
+ assert.equal(run('radioPlayer.src'),'/audio/radio/track-1.mp3');
+ run('radioNext(1)');await new Promise(r=>setImmediate(r));assert.equal(run('radioIndex'),1);
+ run('radioNext(-1)');await new Promise(r=>setImmediate(r));assert.equal(run('radioIndex'),0);
+ run('radioPlayer.events.ended()');await new Promise(r=>setImmediate(r));assert.equal(run('radioIndex'),1);
+ run('radioShuffle=true;radioNext(1)');await new Promise(r=>setImmediate(r));assert.notEqual(run('radioIndex'),1);
+ run("stage='drive';updateMusic(1100)");const drive=run('radioPlayer.volume');
+ run("stage='recover';updateMusic(1300)");assert(!run('radioPlayer.paused'));assert(run('radioPlayer.volume')>0&&run('radioPlayer.volume')<drive);
+ run("stage='unload';updateMusic(1500)");assert(!run('radioPlayer.paused'));
+ run("stage='return';updateMusic(1700)");assert.equal(run('radioPlayer.volume'),drive);
+ run("dialogueSource={};updateMusic(1900)");assert(run('radioPlayer.volume')<drive);
+ run("dialogueSource=null;toggleMusic()");assert(run('radioPlayer.paused'));
+ run("toggleMusic()");await new Promise(r=>setImmediate(r));assert(!run('radioPlayer.paused'));
+ run("setMasterSound(false)");assert(run('radioPlayer.paused'));
+ run("masterSoundEnabled=true;engineSoundEnabled=true;splashClosing=false;$('splash').hidden=false;startIntroIgnition({})");await new Promise(r=>setImmediate(r));
+ assert(run('introIgnitionActive'));assert.equal(run('introIgnition.src'),'/audio/truck-ignition.mp3');assert.equal(run('musicLevel()'),0);
+ run('introIgnition.events.ended()');assert(!run('introIgnitionActive'));assert(run('splashClosing'));
+ run("splashClosing=false;$('splash').hidden=false;masterSoundEnabled=false;startIntroIgnition({})");assert(!run('introIgnitionActive'));assert(run('splashClosing'));
+ const path=require('path');for(let i=1;i<=4;i++)assert(fs.statSync(path.join(__dirname,'../public/audio/radio/track-'+i+'.mp3')).size>100000);
+ assert(fs.statSync(path.join(__dirname,'../public/audio/truck-ignition.mp3')).size>10000);
+ assert(markup.includes('splashAudioHint'));assert(markup.includes('id="radioToggle"'));assert(markup.includes('id="soundToggle"'));
+ console.log('PASS four tracks, radio controls, continuous recovery/unload, adaptive volume, master mute, ignition, startup audio guide');
+})().catch(e=>{console.error(e);process.exit(1)});

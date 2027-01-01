@@ -11,7 +11,7 @@ async function req(path,data={},code='',edition='comic',ip='192.0.2.1'){
  const r=await worker.fetch(new Request(origin+'/api/'+path+'?edition='+edition,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':ip,...(code?{Authorization:'Bearer '+code}:{})},body:JSON.stringify(data)}),env);return{status:r.status,...await r.json()};
 }
 const email='spieler@example.test',password='Test-password-2027!',creds={email,password,adult:true};
-const state={career:{score:68,taler:3620,tows:50,mainIndex:66,sideCount:2,finalDriver:4},checkpoint:null};
+const state={career:{score:68,taler:3620,tows:50,mainIndex:66,sideCount:2,finalDriver:4,extras:{fuel:65,dirt:30,day:'2027-01-01',daily:3,claimed:false,stars:33,ratings:7,team:2}},checkpoint:null};
 const a=await req('register');assert.equal(a.status,201);
 assert.equal((await req('save',{revision:0,state},a.code)).revision,1);
 assert.equal((await req('email-link',{...creds,adult:false},a.code)).status,400);
@@ -20,7 +20,7 @@ assert.equal((await req('email-link',creds,a.code)).status,409);
 assert.equal((await req('session',{},a.code)).emailLinked,true);
 const entry=db.prepare('SELECT * FROM email_accounts').get();assert.notEqual(entry.email_hash,email);assert.notEqual(entry.password_hash,password);assert.equal(entry.salt.length,32);assert.equal(entry.password_hash.length,64);
 assert.equal((await req('email-login',{email,password:'wrong-password'})).status,401);
-const login=await req('email-login',{email:'  SPIELER@EXAMPLE.TEST ',password});assert.equal(login.status,200);assert.equal(login.id,a.id);assert.equal(login.state.career.score,68);assert.equal(login.state.career.finalDriver,4);assert.notEqual(login.code,a.code);assert.equal(login.authMode,'email');
+const login=await req('email-login',{email:'  SPIELER@EXAMPLE.TEST ',password});assert.equal(login.status,200);assert.equal(login.id,a.id);assert.equal(login.state.career.score,68);assert.equal(login.state.career.finalDriver,4);assert.deepEqual(login.state.career.extras,state.career.extras);assert.notEqual(login.code,a.code);assert.equal(login.authMode,'email');
 assert.equal((await req('session',{},login.code,'classic')).state,null);
 const updated={career:{...state.career,score:69,tows:51,mainIndex:67},checkpoint:null};
 assert.equal((await req('save',{revision:1,state:updated},login.code)).revision,2);

@@ -15,7 +15,7 @@ const start=vm.runInContext('wheelRecoveryPose(0,600,3.1)',c),end=vm.runInContex
 assert.equal(start.deploy,0);assert.equal(start.lift,0);assert.equal(end.deploy,1);assert.equal(end.lift,1);
 assert.ok(Math.abs(end.carX+13*2.4-end.pivot)<1e-9);
 assert.ok(src.includes("scene==='park'?'wheel'"));assert.ok(src.includes("if(j.scene==='park'){const p=parkingScene(j)"));
-assert.ok(src.includes("if(truck.id==='wheel')return 'pump'"));
+assert.ok(src.includes("wheel:{load:")&&src.includes("'Hubbrille ausfahren'"));
 assert.ok(src.includes("if(type==='wheel')drawWheelRecoveryPanel"));
 assert.ok(src.includes("stage==='unload'?'recovery-wheel-yard':'recovery-wheel'"));
 let sw=fs.readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');for(const m of sw.matchAll(/'\/extreme\/([^']+)'/g))assert.ok(fs.existsSync(new URL('../public/extreme/'+m[1],import.meta.url)),m[1]);

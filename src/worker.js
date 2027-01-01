@@ -78,13 +78,14 @@ async function adminOK(req,env){if(typeof env.ADMIN_TOKEN!=='string'||env.ADMIN_
 async function body(req,max=110000){const size=Number(req.headers.get('Content-Length')||0);if(size>max)throw new Error('size');const text=await req.text();if(new TextEncoder().encode(text).length>max)throw new Error('size');return JSON.parse(text||'{}');}
 const plain=o=>o&&typeof o==='object'&&!Array.isArray(o);
 const number=n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000000;
-const careerFields=['progressionVersion','finalDriver','legacyHeroAccess','legacyDkAccess','taler','score','tows','mainIndex','character','bought','quizDone','sideCount','builtRegions','workshopCount','driverRuns','driverBreakScore','quickQuizScore','nextSideAt','dispatchCursor','dispatchMainIndex','mainDispatcher','legendAnnounced','dkAnnounced','repairOrders','repairCollected','dkQuizSeen','factsSeen'];
+const careerFields=['progressionVersion','finalDriver','legacyHeroAccess','legacyDkAccess','taler','score','tows','mainIndex','character','bought','quizDone','sideCount','builtRegions','workshopCount','driverRuns','driverBreakScore','quickQuizScore','nextSideAt','dispatchCursor','dispatchMainIndex','mainDispatcher','legendAnnounced','dkAnnounced','repairOrders','repairCollected','dkQuizSeen','factsSeen','extras'];
 function safeState(s){
  if(!plain(s)||!plain(s.career))return null;
  const c={};for(const k of careerFields)if(Object.hasOwn(s.career,k))c[k]=s.career[k];
  if(c.finalDriver!==undefined&&(!Number.isInteger(c.finalDriver)||c.finalDriver<0||c.finalDriver>6))return null;
  if(!number(c.score)||!number(c.taler)||!number(c.mainIndex)||!number(c.tows))return null;
  for(const k of ['legacyHeroAccess','legacyDkAccess','bought','quizDone','builtRegions','driverRuns','dkAnnounced','repairOrders','factsSeen'])if(c[k]!==undefined&&(!Array.isArray(c[k])||c[k].length>2000))return null;
+ if(c.extras!==undefined){const e=c.extras;if(!plain(e)||Object.keys(e).some(k=>!['fuel','dirt','day','daily','claimed','stars','ratings','team'].includes(k))||!['fuel','dirt','daily','stars','ratings','team'].every(k=>Number.isSafeInteger(e[k])&&e[k]>=0)||e.fuel>100||e.dirt>100||e.daily>5||typeof e.claimed!=='boolean'||typeof e.day!=='string'||!/^([0-9]{4}-[0-9]{2}-[0-9]{2})?$/.test(e.day))return null;}
  // Game-authored data only; no age, name, or contact details are accepted.
  const cp=s.checkpoint===null||s.checkpoint===undefined?null:s.checkpoint;
  if(cp!==null&&(!plain(cp)||cp.version!==1||!plain(cp.active)||cp.mainIndex!==c.mainIndex||cp.score!==c.score||cp.sideCount!==c.sideCount))return null;
