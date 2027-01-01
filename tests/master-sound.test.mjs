@@ -18,7 +18,7 @@ for(const edition of ['classic/','comic/','']){
  env.toggleMasterSound();assert.equal(outA.gain.value,1);assert.equal(outB.gain.value,1);assert.equal(log.unlock,1);
  env.toggleMasterSound();assert.equal(storage.get('ak-master-sound-v1'),'off');assert.equal(outA.gain.value,0);
  assert.equal([...source.matchAll(/\.connect\(\w+\.destination\)/g)].length,1,'only master output connects directly to speakers');
- assert.equal([...source.matchAll(/\.connect\(masterOutput\(/g)].length,edition==='comic/'?11:6);
+ assert.equal([...source.matchAll(/\.connect\(masterOutput\(/g)].length,edition==='comic/'?12:6);
  assert(source.includes("if(!masterSoundEnabled||portraitBlocked"));
  assert(source.includes("unlockGameAudio();autoFullscreen(e);closeSplash();"));
  assert(source.includes("$('soundToggle').onclick=toggleMasterSound"));

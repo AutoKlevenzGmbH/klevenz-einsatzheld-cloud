@@ -2,7 +2,7 @@ function previewAsset(path){return (window.AK_PREVIEW_ASSETS||{})[path]||path;}
 
 'use strict';
 // Bump the version and adjust the short release note for each new build.
-const GAME_RELEASE={version:'2.0.24',note:'Reifen- und Batterieaufträge mit Werkstatt-Team · abwechslungsreicher Einstieg und Karriereübersicht'};
+const GAME_RELEASE={version:'2.0.25',note:'Leise Hintergrundmusik bei Radio aus · getrennte Lautstärke · automatische Audioumschaltung'};
 const GAME_VERSION_KEY='ak-comic-pro-last-played-version';
 function compareGameVersions(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d);}return 0;}
 function detectGameUpdate(){try{
@@ -1216,21 +1216,21 @@ function setMasterSound(enabled){
  masterSoundEnabled=!!enabled;
  try{localStorage.setItem(MASTER_SOUND_KEY,masterSoundEnabled?'on':'off');}catch{}
  for(const [ctx,g] of masterOutputs){if(ctx.state==='closed'){masterOutputs.delete(ctx);continue;}g.gain.value=masterSoundEnabled?1:0;}
- if(!masterSoundEnabled){if(introIgnitionActive)finishIntroIgnition();stopDialogue();stopHydraulics();if(typeof radioPlayer!=='undefined'){setMusicGain(0);radioPlayer?.pause();}}
+ if(!masterSoundEnabled){if(introIgnitionActive)finishIntroIgnition();stopDialogue();stopHydraulics();if(typeof radioPlayer!=='undefined'){setMusicGain(0);radioPlayer?.pause();pauseBackground();}}
  else unlockGameAudio();
  engineButtons();if(typeof radioPlayer!=='undefined')updateMusicToggle();
 }
 function toggleMasterSound(){setMasterSound(!masterSoundEnabled);}
-const proAudioDefaults={motor:.72,work:.78,radio:.36,music:.75,road:.80,voice:true};
-let proAudio={...proAudioDefaults};try{const v=JSON.parse(localStorage.getItem('ak-pro-audio-v1')||'{}');for(const k of ['motor','work','radio','music','road'])if(Number.isFinite(v[k]))proAudio[k]=Math.max(0,Math.min(1,v[k]));proAudio.voice=v.chatter!==false;}catch{}
+const proAudioDefaults={motor:.72,work:.78,radio:.36,music:.75,road:.80,voice:true,background:.65};
+let proAudio={...proAudioDefaults};try{const v=JSON.parse(localStorage.getItem('ak-pro-audio-v1')||'{}');for(const k of ['motor','work','radio','music','road','background'])if(Number.isFinite(v[k]))proAudio[k]=Math.max(0,Math.min(1,v[k]));proAudio.voice=v.chatter!==false;}catch{}
 function saveProAudio(){try{localStorage.setItem('ak-pro-audio-v1',JSON.stringify({...proAudio,chatter:proAudio.voice}));}catch{}}
-function audioSettingsMarkup(){return '<div class="proAudioSettings">'+[['motor','Motor'],['work','Arbeitsgeräusche'],['radio','Funk / Dialoge'],['music','Musik'],['road','Hupe / Sirene']].map(([k,t])=>'<label>'+t+' <input id="audio-'+k+'" type="range" min="0" max="100" value="'+Math.round(proAudio[k]*100)+'"><span id="audio-val-'+k+'">'+Math.round(proAudio[k]*100)+'%</span></label>').join('')+'<label><input id="proVoice" type="checkbox" '+(proAudio.voice?'checked':'')+'> Comic-Genuschel bei ausgeschaltetem Radio</label></div>';}
-function bindProAudio(){for(const k of ['motor','work','radio','music','road']){$('audio-'+k).oninput=e=>{proAudio[k]=Number(e.target.value)/100;$('audio-val-'+k).textContent=e.target.value+'%';saveProAudio();if(k==='music'){saveRadio();radioVolumeTarget=-1;setMusicGain(musicLevel());updateMusicToggle();}if(k==='radio')stopDialogue();};}$('proVoice').onchange=e=>{proAudio.voice=e.target.checked;saveProAudio();stopDialogue();};}
+function audioSettingsMarkup(){return '<div class="proAudioSettings">'+[['motor','Motor'],['work','Arbeitsgeräusche'],['radio','Funk / Dialoge'],['music','Radio-Musik'],['background','Leise Hintergrundmusik'],['road','Hupe / Sirene']].map(([k,t])=>'<label>'+t+' <input id="audio-'+k+'" type="range" min="0" max="100" value="'+Math.round(proAudio[k]*100)+'"><span id="audio-val-'+k+'">'+Math.round(proAudio[k]*100)+'%</span></label>').join('')+'<label><input id="proVoice" type="checkbox" '+(proAudio.voice?'checked':'')+'> Comic-Genuschel bei ausgeschaltetem Radio</label></div>';}
+function bindProAudio(){for(const k of ['motor','work','radio','music','road','background']){$('audio-'+k).oninput=e=>{proAudio[k]=Number(e.target.value)/100;$('audio-val-'+k).textContent=e.target.value+'%';saveProAudio();if(k==='music'){saveRadio();radioVolumeTarget=-1;setMusicGain(musicLevel());updateMusicToggle();}if(k==='background'){backgroundTarget=-1;syncBackground(true);}if(k==='radio')stopDialogue();};}$('proVoice').onchange=e=>{proAudio.voice=e.target.checked;saveProAudio();stopDialogue();};}
 let engineSoundEnabled=true,engineContext=null,engineSource=null,engineGain=null,engineLoading=null,engineUnavailable=false,engineLastUpdate=-1000,engineVolume=0,engineRate=.88;
 try{engineSoundEnabled=localStorage.getItem('ak-comic-pro-engine-sound')!=='off';}catch{}
 function getGameAudioContext(){
  const AC=window.AudioContext||window.webkitAudioContext;
- return [engineContext,musicContext,dialogueContext].find(c=>c&&c.state!=='closed')||(AC?new AC():null);
+ return [engineContext,musicContext,dialogueContext,backgroundContext].find(c=>c&&c.state!=='closed')||(AC?new AC():null);
 }
 function resumeGameContext(ctx){
  if(ctx&&ctx.state!=='running'&&ctx.state!=='closed'){try{return Promise.resolve(ctx.resume()).catch(()=>{});}catch{}}
@@ -1953,7 +1953,7 @@ function updateMusicToggle(){
  if($('radioShuffle')){$('radioShuffle').setAttribute('aria-pressed',String(radioShuffle));$('radioShuffle').classList.toggle('radioOn',radioShuffle);}
  if($('radioVolume')&&document.activeElement!==$('radioVolume'))$('radioVolume').value=Math.round(proAudio.music*100);
  if($('radioPercent'))$('radioPercent').textContent=Math.round(proAudio.music*100)+'%';
- if($('radioState'))$('radioState').textContent=!masterSoundEnabled?'Gesamtton aus':!musicEnabled?'Radio aus':radioBlocked?'Zum Abspielen auf An tippen':radioPlayer?.paused?'Bereit / pausiert':'Jetzt läuft';
+ if($('radioState'))$('radioState').textContent=!masterSoundEnabled?'Gesamtton aus':!musicEnabled?(proAudio.background?'Radio aus · Hintergrundmusik':'Radio aus · Musik stumm'):radioBlocked?'Zum Abspielen auf An tippen':radioPlayer?.paused?'Bereit / pausiert':'Jetzt läuft';
  if($('radioTrackSelect'))$('radioTrackSelect').value=String(radioIndex);
 }
 function musicLevel(){
@@ -1970,6 +1970,40 @@ function setMusicGain(goal){
  if(radioVolumeTarget===goal)return;radioVolumeTarget=goal;
  if(musicGain&&musicContext){const g=musicGain.gain;try{g.setTargetAtTime(goal,musicContext.currentTime,.12);}catch{g.value=goal;}}
  else if(radioPlayer){try{radioPlayer.volume=Math.max(0,Math.min(1,goal));radioPlayer.muted=goal===0;}catch{}}
+}
+// The quiet instrumental has its own gain and never overlaps the four radio songs.
+let backgroundPlayer=null,backgroundGain=null,backgroundContext=null,backgroundSource=null,backgroundTarget=-1,backgroundPending=false,backgroundAllowed=false,backgroundBlocked=false;
+function backgroundCanPlay(){return masterSoundEnabled&&!musicEnabled&&proAudio.background>0&&!document.hidden&&!portraitBlocked&&!rotationPaused&&!rotationExit;}
+function backgroundLevel(){
+ if(!backgroundCanPlay()||!$('splash').hidden)return 0;
+ const level=(dialogueSource||performance.now()<dialogueBusyUntil) ? .035 : performance.now()<roadDuckUntil ? .028 : ['recover','unload'].includes(stage) ? .055 : paused ? .065 : .10;
+ return level*proAudio.background;
+}
+function setBackgroundGain(goal){
+ if(backgroundTarget===goal)return; backgroundTarget=goal;
+ if(backgroundGain&&backgroundContext){const g=backgroundGain.gain;try{g.setTargetAtTime(goal,backgroundContext.currentTime,.12);}catch{g.value=goal;}}
+ else if(backgroundPlayer){try{backgroundPlayer.volume=Math.max(0,Math.min(1,goal));backgroundPlayer.muted=goal===0;}catch{}}
+}
+function pauseBackground(){setBackgroundGain(0);if(backgroundPlayer&&!backgroundPlayer.paused)backgroundPlayer.pause();}
+function initBackground(){
+ if(backgroundPlayer)return true;
+ try{
+  const a=new Audio();a.preload='metadata';a.loop=true;a.setAttribute('playsinline','');a.src=previewAsset('/audio/background.mp3');a.volume=0;
+  backgroundPlayer=a;
+  a.addEventListener('error',()=>{backgroundBlocked=true;});
+  try{const c=getGameAudioContext();if(c?.createMediaElementSource){backgroundContext=c;backgroundGain=c.createGain();backgroundGain.gain.value=0;backgroundSource=c.createMediaElementSource(a);backgroundSource.connect(backgroundGain);backgroundGain.connect(masterOutput(c));a.volume=1;}}catch{backgroundSource=null;backgroundGain=null;}
+  return true;
+ }catch{backgroundPlayer=null;return false;}
+}
+function syncBackground(gesture=false){
+ if(!backgroundCanPlay()){pauseBackground();return;}
+ if(!gesture&&!backgroundAllowed)return;
+ if(!initBackground())return;
+ if(gesture){backgroundBlocked=false;resumeGameContext(backgroundContext);}
+ setBackgroundGain(backgroundLevel());
+ if(!backgroundPlayer.paused||backgroundPending||backgroundBlocked)return;
+ backgroundPending=true;
+ try{Promise.resolve(backgroundPlayer.play()).then(()=>{backgroundAllowed=true;backgroundBlocked=false;}).catch(()=>{backgroundBlocked=true;}).finally(()=>{backgroundPending=false;if(!backgroundCanPlay())pauseBackground();});}catch{backgroundPending=false;backgroundBlocked=true;}
 }
 function radioCanPlay(){return masterSoundEnabled&&musicEnabled&&!document.hidden&&!portraitBlocked&&!rotationPaused&&!rotationExit;}
 function initRadio(){
@@ -1988,6 +2022,7 @@ function initRadio(){
 }
 function activateMusic(gesture=true){
  if(!radioCanPlay()||!initRadio())return;
+ pauseBackground();
  radioStarted=true;if(gesture){radioBlocked=false;resumeGameContext(musicContext);}
  setMusicGain(musicLevel());
  if(!radioPlayer.paused||radioPending||radioBlocked)return;
@@ -1996,6 +2031,7 @@ function activateMusic(gesture=true){
 }
 function updateMusic(time){
  if(time-musicLast<100)return;musicLast=time;
+ syncBackground(false);
  if(!radioCanPlay()){setMusicGain(0);if(radioPlayer&&!radioPlayer.paused)radioPlayer.pause();}
  else if(radioStarted&&radioPlayer){setMusicGain(musicLevel());if(radioHadPermission&&radioPlayer.paused&&!radioBlocked)activateMusic(false);}
 }
@@ -2003,7 +2039,7 @@ function toggleMusic(){
  // A blocked browser playback can be re-authorized without toggling the setting off.
  if(musicEnabled&&radioBlocked){activateMusic(true);return;}
  musicEnabled=!musicEnabled;saveRadio();
- if(musicEnabled){stopDialogue();activateMusic(true);}else{setMusicGain(0);radioPlayer?.pause();unlockDialogue();requestDialogue('driver','Zentrale, ich bin wieder auf Funk!',3);}
+ if(musicEnabled){stopDialogue();activateMusic(true);}else{setMusicGain(0);radioPlayer?.pause();syncBackground(true);unlockDialogue();requestDialogue('driver','Zentrale, ich bin wieder auf Funk!',3);}
  updateMusicToggle();
 }
 function radioSelect(n,gesture=true,remember=true){
@@ -2051,8 +2087,8 @@ function bindRadioUI(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('radioPanel').hidden)closeRadioPanel();});
  updateMusicToggle();
 }
-document.addEventListener?.('visibilitychange',()=>{if(document.hidden){setMusicGain(0);radioPlayer?.pause();}else if(radioStarted&&radioHadPermission)activateMusic(false);});
-window.addEventListener('pagehide',()=>{radioPlayer?.pause();saveRadio();});
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden){setMusicGain(0);radioPlayer?.pause();pauseBackground();}else if(musicEnabled&&radioStarted&&radioHadPermission)activateMusic(false);else syncBackground(false);});
+window.addEventListener('pagehide',()=>{radioPlayer?.pause();pauseBackground();saveRadio();});
 bindRadioUI();
 const dkMilestones=[{base:'k',name:'Kronau',need:45},{base:'s',name:'St. Leon-Rot',need:90}];
 const dkQuiz=[
@@ -2302,7 +2338,7 @@ function freezeForPause(){
  if(introIgnitionActive){stopIntroIgnition();$('splashStatus').textContent='Bereit · Tippe auf Starten';}
  resetJoystick();keys={};touch={};stopKidAuto();resetDrive();stopDialogue();stopHydraulics();
  if(engineGain&&engineContext)engineGain.gain.setTargetAtTime?.(0,engineContext.currentTime,.05);
- setMusicGain(0);radioPlayer?.pause();closeRadioPanel();
+ setMusicGain(0);radioPlayer?.pause();pauseBackground();closeRadioPanel();
 }
 function syncRotateOverlay(){
  const overlay=$('rotatePhone');if(!overlay)return;
@@ -2375,7 +2411,7 @@ function autoFullscreen(e){
 function unlockGameAudio(){
  if(!masterSoundEnabled||portraitBlocked||rotationPaused||rotationExit||document.hidden)return;
  if(engineSoundEnabled)activateEngine();
- if(musicEnabled)activateMusic();
+ if(musicEnabled)activateMusic();else syncBackground(true);
  if(dialogueEnabled)unlockDialogue();
 }
 function enableGameAudio(test=false){
@@ -2496,7 +2532,7 @@ function confirmNewCareer(){
 }
 function returningGameMenu(){
  const hasSave=returningPlayer||restoredMission||hasCareerProgress();
- openModal('<div class="startJourneyLayout"><div id="startJourneyControls"><div class="eyebrow">Auto Klevenz · v2.0.24</div><h2>'+(hasSave?'Willkommen zurück!':'Willkommen bei Auto Klevenz!')+'</h2><p>Wähle, wie du spielen möchtest. <strong>Je jünger du bist, desto einfacher ist das Spiel.</strong> Deine Altersgruppe bestimmt die Fahrhilfe, die Quizfragen und die Bedienung.</p>'+(hasSave?'<div class="result"><div><span>Auto Klevenz-Taler</span><b>'+taler.toLocaleString('de-DE')+'</b></div><div><span>Einsätze</span><b>'+score+'</b></div></div>'+(restoredMission&&job?'<div class="field"><span>Aktueller Auftrag</span><strong>'+job.title+'</strong></div>':''):'')+'<button id="resumeSaved" class="primary" '+(!hasSave?'disabled':'')+'>Spielstand fortsetzen</button><button id="newGame" class="'+(hasSave?'secondary':'primary')+'">Neues Spiel</button>'+(!hasSave?'<small class="companyNotice">Auf diesem Gerät ist noch kein Spielstand vorhanden.</small>':'')+ '<p class="companyNotice">Deine Altersgruppe wählst du im nächsten Schritt. Ein neues Spiel löscht deinen bisherigen Spielstand erst nach Bestätigung.</p>'+ '</div>'+startCareerOverview()+'</div>');$('modal').classList.add('startCareerModal');
+ openModal('<div class="startJourneyLayout"><div id="startJourneyControls"><div class="eyebrow">Auto Klevenz · v2.0.25</div><h2>'+(hasSave?'Willkommen zurück!':'Willkommen bei Auto Klevenz!')+'</h2><p>Wähle, wie du spielen möchtest. <strong>Je jünger du bist, desto einfacher ist das Spiel.</strong> Deine Altersgruppe bestimmt die Fahrhilfe, die Quizfragen und die Bedienung.</p>'+(hasSave?'<div class="result"><div><span>Auto Klevenz-Taler</span><b>'+taler.toLocaleString('de-DE')+'</b></div><div><span>Einsätze</span><b>'+score+'</b></div></div>'+(restoredMission&&job?'<div class="field"><span>Aktueller Auftrag</span><strong>'+job.title+'</strong></div>':''):'')+'<button id="resumeSaved" class="primary" '+(!hasSave?'disabled':'')+'>Spielstand fortsetzen</button><button id="newGame" class="'+(hasSave?'secondary':'primary')+'">Neues Spiel</button>'+(!hasSave?'<small class="companyNotice">Auf diesem Gerät ist noch kein Spielstand vorhanden.</small>':'')+ '<p class="companyNotice">Deine Altersgruppe wählst du im nächsten Schritt. Ein neues Spiel löscht deinen bisherigen Spielstand erst nach Bestätigung.</p>'+ '</div>'+startCareerOverview()+'</div>');$('modal').classList.add('startCareerModal');
  $('resumeSaved').onclick=()=>{if(hasSave)agePrompt(continueSavedGame,false,true);};
  $('newGame').onclick=()=>hasSave?confirmNewCareer():resetAndStartNewGame();if(window.GameAccount){const b=document.createElement('button');b.textContent='Spielerkonto · Code anzeigen';b.className='secondary';b.onclick=()=>window.GameAccount.manage();$('startJourneyControls').appendChild(b);}
 }

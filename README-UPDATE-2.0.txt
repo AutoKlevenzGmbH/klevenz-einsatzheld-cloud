@@ -1,3 +1,5 @@
+2.0.25 – PRO: dezente instrumentale Hintergrundmusik bei Radio aus; Radio an schaltet diese sofort aus. Eigener Regler, Hauptton, Funk/Genuschel und Motor-/Arbeitsgeräusche bleiben getrennt. Keine D1-Migration.
+
 2.0.24 – Reifen- und Batterie-Werkstatttransporte mit M. Beinlich und T. Fieser, kurze Werkstattsimulation, Kundenabholung, mehr Abwechslung ab Einsatz 6, Leistungs- und Freischaltungsübersicht beim Start. Keine D1-Migration.
 
 2.0.23 – Beide Ladebildschirme ohne die zwei zusätzlich eingefügten Standortlogos. Das Comic-Ladebild, Warnlichter und Unternehmenslogos im Spiel bleiben erhalten.

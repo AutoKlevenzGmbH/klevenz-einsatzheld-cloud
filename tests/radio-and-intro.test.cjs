@@ -40,7 +40,24 @@ const run=x=>vm.runInContext(x,env);
  run("dialogueSource={};updateMusic(1900)");assert(run('radioPlayer.volume')<drive);
  run("dialogueSource=null;toggleMusic()");assert(run('radioPlayer.paused'));
  run("toggleMusic()");await new Promise(r=>setImmediate(r));assert(!run('radioPlayer.paused'));
- run("setMasterSound(false)");assert(run('radioPlayer.paused'));
+ // The radio toggle is exclusive; no simultaneous music, even after an async play.
+ run("toggleMusic()");await new Promise(r=>setImmediate(r));
+ assert(run('radioPlayer.paused'));assert(!run('backgroundPlayer.paused'));
+ assert.equal(run('backgroundPlayer.src'),'/audio/background.mp3');assert(run('backgroundPlayer.loop'));
+ run("dialogueSource=null;stage='drive';paused=false;syncBackground(false)");const quiet=run('backgroundPlayer.volume');
+ assert(quiet>0&&quiet<drive/3);
+ run("stage='recover';syncBackground(false)");assert(run('backgroundPlayer.volume')<quiet);
+ assert(!run('backgroundPlayer.paused'));
+ run("stage='unload';syncBackground(false)");assert(!run('backgroundPlayer.paused'));
+ run("stage='drive';dialogueSource={};syncBackground(false)");assert(run('backgroundPlayer.volume')<quiet);
+ run("dialogueSource=null;document.hidden=true;syncBackground(false)");assert(run('backgroundPlayer.paused'));
+ run("document.hidden=false;syncBackground(false)");await new Promise(r=>setImmediate(r));assert(!run('backgroundPlayer.paused'));
+ run("proAudio.background=0;syncBackground(false)");assert(run('backgroundPlayer.paused'));
+ run("proAudio.background=.55;syncBackground(true)");await new Promise(r=>setImmediate(r));assert(!run('backgroundPlayer.paused'));
+ run("toggleMusic()");await new Promise(r=>setImmediate(r));assert(run('backgroundPlayer.paused'));assert(!run('radioPlayer.paused'));
+ run("toggleMusic()");await new Promise(r=>setImmediate(r));assert(!run('backgroundPlayer.paused'));
+ run("setMasterSound(false)");assert(run('radioPlayer.paused'));assert(run('backgroundPlayer.paused'));
+ 
  run("masterSoundEnabled=true;engineSoundEnabled=true;splashClosing=false;$('splash').hidden=false;startIntroIgnition({})");await new Promise(r=>setImmediate(r));
  assert(run('introIgnitionActive'));assert.equal(run('introIgnition.src'),'/audio/truck-ignition.mp3');assert.equal(run('musicLevel()'),0);
  run('introIgnition.events.ended()');assert(!run('introIgnitionActive'));assert(run('splashClosing'));
