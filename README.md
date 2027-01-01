@@ -7,3 +7,6 @@ Gesamtupdate für die Comic-Version, klassische Version weiterhin vorhanden. Die
 Installation: ZIP entpacken, Inhalte in das vorhandene GitHub-Desktop-Repository kopieren (Ordner public, src und tests erhalten), Commit und Push origin; Cloudflare-Deploy abwarten. Existierende D1-Datenbank und Secrets nicht löschen.
 
 2.2.1: vollständige Tages-Fahransicht einschließlich Fahrzeuge auf iPhone/iPad dunkler; Hubbrille mit Rückwärtsanfahrt, Radaufnahme und Sicherung vor Anheben. Keine Änderungen an Spielständen oder Datenbank.
+
+### 2.2.2
+Nur Comic-PRO: Auf- und Abladevorschau standardmäßig groß, mit separater Live-Szene und ausgewähltem Mitarbeiter. Neue Hof-Illustrationen für Plateau, Kran und Schwerlast; Hubbrille nutzt den vorhandenen Hof-Comic. Gold und Autotransporter behalten ihre große individuelle Live-Comic-Darstellung. Freischaltungen, Karriere und Bau erhalten oben eine sichtbare Rückkehr-Schaltfläche. Keine Änderung an der Datenbank oder den bisherigen Spielständen.

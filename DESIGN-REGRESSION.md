@@ -17,3 +17,5 @@
 - Apple-Touch-Geräte starten einmalig mit 74 % Helligkeit. Tages-Fahransicht nach Wetter, Verkehr und eigenem Fahrzeug als einheitliche Ebene korrigieren; Nacht, Bergungs-Canvas und Menüs bleiben unverändert. Geräte-lokaler Regler unter Hilfe bleibt erhalten. Alte Apple-Landschaftseinstellung wird nicht weiterverwendet.
 - Pkw/Lkw bleiben bei der Aufnahme am ursprünglichen Ort. Abschleppwagen setzt zurück, Radhalter der Hubbrille schließen um die Vorderräder, Sicherung wird sichtbar, danach wird angehoben; Abladen in umgekehrter Reihenfolge. Beide Ansichten synchron; aktuelle Live-Comic-Szene groß als Standard.
 - 24 gerenderte Bergungsphasen (Kronau, St. Leon-Rot, Pkw/Lkw, Auf-/Abladen) sowie numerische Geometrietests. Ein echter iPhone-Test durch den Nutzer ist weiterhin erforderlich.
+
+2.2.2: große Comic-Bergungsdarstellung und Rückkehrbutton in Freischaltungen; bestehende Fahrgrafik, Physik, Audio, Aufträge, Fortschrittsregeln und Spielstände bleiben unverändert. Künftige Updates nur an ausdrücklich beauftragten Funktionen.
