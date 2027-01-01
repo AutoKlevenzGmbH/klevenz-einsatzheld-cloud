@@ -20,9 +20,13 @@ const assert=require('node:assert/strict');
 const run=x=>vm.runInContext(x,env);
 (async()=>{
  assert.equal(run('musicEnabled'),false);assert.equal(run('radioPlayer'),null);
- run("portraitBlocked=false;$('splash').hidden=true;stage='drive';showRadioHint()");
+ run("portraitBlocked=false;rotationPaused=false;rotationExit=false;paused=false;$('splash').hidden=true;$('radioPanel').hidden=true;stage='drive';showRadioHint()");
  assert.equal(run('radioHintShown'),true);assert.equal(get('radioHeroHint').hidden,false);
- run("hideRadioHint();showRadioHint()");assert.equal(get('radioHeroHint').hidden,true);
+ run("hideRadioHint();showRadioHint()");assert.equal(get('radioHeroHint').hidden,false);
+ run("$('radioToggle').onclick()");assert.equal(get('radioHeroHint').hidden,true);
+ run("closeRadioPanel()");assert.equal(get('radioHeroHint').hidden,false);
+ run("$('radioHintClose').onclick();showRadioHint()");assert.equal(get('radioHeroHint').hidden,true);assert(run('radioHintAcknowledged'));
+ assert(!src.includes('setTimeout(hideRadioHint'));assert(markup.includes('✓ Verstanden'));
  assert(markup.includes('Auch bei Einsatzhelden darf Musik nicht fehlen!'));
  run("portraitBlocked=false;rotationPaused=false;rotationExit=false;document.hidden=false;$('splash').hidden=true;stage='drive';paused=false;masterSoundEnabled=true;musicEnabled=true;activateMusic()");
  await new Promise(r=>setImmediate(r));

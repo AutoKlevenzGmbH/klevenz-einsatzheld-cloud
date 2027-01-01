@@ -2,7 +2,7 @@ function previewAsset(path){return (window.AK_PREVIEW_ASSETS||{})[path]||path;}
 
 'use strict';
 // Bump the version and adjust the short release note for each new build.
-const GAME_RELEASE={version:'2.0.25',note:'Leise Hintergrundmusik bei Radio aus · getrennte Lautstärke · automatische Audioumschaltung'};
+const GAME_RELEASE={version:'2.0.26',note:'Radio-Hinweis mit Verstanden-Button · bleibt bis zur Bestätigung sichtbar'};
 const GAME_VERSION_KEY='ak-comic-pro-last-played-version';
 function compareGameVersions(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d);}return 0;}
 function detectGameUpdate(){try{
@@ -2056,22 +2056,27 @@ function radioNext(dir=1,gesture=true){
  else n=(radioIndex+dir+radioTracks.length)%radioTracks.length;
  radioSelect(n,gesture,dir>0);
 }
-function closeRadioPanel(){if($('radioPanel'))$('radioPanel').hidden=true;updateMusicToggle();}
-let radioHintShown=false,radioHintTimer=null;
-function hideRadioHint(){const hint=$('radioHeroHint');if(hint)hint.hidden=true;if(radioHintTimer!==null){clearTimeout(radioHintTimer);radioHintTimer=null;}const icon=$('radioToggle');if(icon)icon.classList.remove('radioHintGlow');}
+function closeRadioPanel(){if($('radioPanel'))$('radioPanel').hidden=true;updateMusicToggle();if(radioHintShown&&!paused&&['drive','return'].includes(stage))showRadioHint();}
+let radioHintShown=false,radioHintAcknowledged=false;
+function hideRadioHint(){const hint=$('radioHeroHint');if(hint)hint.hidden=true;const icon=$('radioToggle');if(icon)icon.classList.remove('radioHintGlow');}
+function acknowledgeRadioHint(){radioHintAcknowledged=true;hideRadioHint();}
 function showRadioHint(){
- if(radioHintShown||musicEnabled||!$('splash').hidden||portraitBlocked)return;
+ if(radioHintAcknowledged||!$('splash').hidden||portraitBlocked||rotationPaused||rotationExit||!$('radioPanel').hidden||paused)return;
  const hint=$('radioHeroHint'),icon=$('radioToggle');if(!hint||!icon)return;
- radioHintShown=true;
+ const first=!radioHintShown;radioHintShown=true;
  const bounds=icon.getBoundingClientRect(),width=Math.min(300,Math.max(180,window.innerWidth-24)),left=Math.max(12,Math.min(window.innerWidth-width-12,bounds.left+bounds.width/2-width/2));
- hint.style.width=width+'px';hint.style.left=left+'px';hint.style.top=(bounds.bottom+12)+'px';hint.style.setProperty('--radio-arrow',Math.max(15,Math.min(width-15,bounds.left+bounds.width/2-left))+'px');hint.hidden=false;icon.classList.add('radioHintGlow');
- radioHintTimer=setTimeout(hideRadioHint,8500);requestDialogue('hero','Auch bei Einsatzhelden darf Musik nicht fehlen!',1);
+ hint.style.width=width+'px';hint.style.left=left+'px';hint.hidden=false;
+ const below=(bounds.bottom??bounds.top+bounds.height)+12,h=hint.offsetHeight,above=below+h>window.innerHeight-8&&bounds.top-h-12>=8;
+ hint.style.top=(above?bounds.top-h-12:Math.max(8,Math.min(below,window.innerHeight-h-8)))+'px';
+ hint.classList.toggle('radioHintAbove',above);
+ hint.style.setProperty('--radio-arrow',Math.max(15,Math.min(width-15,bounds.left+bounds.width/2-left))+'px');icon.classList.add('radioHintGlow');
+ if(first)requestDialogue('hero','Auch bei Einsatzhelden darf Musik nicht fehlen!',1);
 }
 function bindRadioUI(){
  const t=$('radioToggle');if(!t)return;
- t.onclick=()=>{hideRadioHint();const p=$('radioPanel');p.hidden=!p.hidden;if(!p.hidden){if(masterSoundEnabled&&musicEnabled)activateMusic(true);updateMusicToggle();$('radioPower').focus?.();}else updateMusicToggle();};
- if($('radioHintClose'))$('radioHintClose').onclick=hideRadioHint;
- window.addEventListener('resize',hideRadioHint);
+ t.onclick=()=>{const p=$('radioPanel');if(!p.hidden){closeRadioPanel();return;}hideRadioHint();p.hidden=false;if(masterSoundEnabled&&musicEnabled)activateMusic(true);updateMusicToggle();$('radioPower').focus?.();};
+ if($('radioHintClose'))$('radioHintClose').onclick=acknowledgeRadioHint;
+ window.addEventListener('resize',()=>{if(!$('radioHeroHint').hidden)showRadioHint();});
  $('radioClose').onclick=closeRadioPanel;$('radioPower').onclick=toggleMusic;
  $('radioPrev').onclick=()=>radioNext(-1);$('radioNext').onclick=()=>radioNext(1);
  $('radioShuffle').onclick=()=>{radioShuffle=!radioShuffle;saveRadio();updateMusicToggle();};
@@ -2338,7 +2343,7 @@ function freezeForPause(){
  if(introIgnitionActive){stopIntroIgnition();$('splashStatus').textContent='Bereit · Tippe auf Starten';}
  resetJoystick();keys={};touch={};stopKidAuto();resetDrive();stopDialogue();stopHydraulics();
  if(engineGain&&engineContext)engineGain.gain.setTargetAtTime?.(0,engineContext.currentTime,.05);
- setMusicGain(0);radioPlayer?.pause();pauseBackground();closeRadioPanel();
+ setMusicGain(0);radioPlayer?.pause();pauseBackground();closeRadioPanel();hideRadioHint();
 }
 function syncRotateOverlay(){
  const overlay=$('rotatePhone');if(!overlay)return;
@@ -2365,7 +2370,7 @@ function resumeAfterRotation(e){
  rotationExit=false;
  if(portraitBlocked){rotationPaused=true;rotationResumeWanted=true;syncRotateOverlay();return;}
  rotationPaused=false;rotationResumeWanted=false;keys={};touch={};resetDrive();last=performance.now();recLast=last;
- syncRotateOverlay();unlockGameAudio();
+ syncRotateOverlay();unlockGameAudio();if(!paused&&['drive','return'].includes(stage))showRadioHint();
  if(!isFullscreen()){fullScreenAutoAttempted=false;fullScreenAttempts=0;if(e)autoFullscreen(e);}
 }
 function leaveGame(){
