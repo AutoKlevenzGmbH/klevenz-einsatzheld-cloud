@@ -10,3 +10,6 @@ Installation: ZIP entpacken, Inhalte in das vorhandene GitHub-Desktop-Repository
 
 ### 2.2.2
 Nur Comic-PRO: Auf- und Abladevorschau standardmäßig groß, mit separater Live-Szene und ausgewähltem Mitarbeiter. Neue Hof-Illustrationen für Plateau, Kran und Schwerlast; Hubbrille nutzt den vorhandenen Hof-Comic. Gold und Autotransporter behalten ihre große individuelle Live-Comic-Darstellung. Freischaltungen, Karriere und Bau erhalten oben eine sichtbare Rückkehr-Schaltfläche. Keine Änderung an der Datenbank oder den bisherigen Spielständen.
+
+### 2.2.3
+Nur Comic-PRO: iPhone-Audiowiederaufnahme nach Sperrbildschirm, begrenzte automatische Wiederholungen und bei Bedarf sichtbarer Ton-fortsetzen-Button. Radio/Titelposition und alle Einstellungen bleiben erhalten; keine Änderung an Spielfortschritt oder Spielgrafik.

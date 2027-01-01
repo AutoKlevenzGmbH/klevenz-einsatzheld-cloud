@@ -2,7 +2,7 @@ function previewAsset(path){return (window.AK_PREVIEW_ASSETS||{})[path]||path;}
 
 'use strict';
 // Bump the version and adjust the short release note for each new build.
-const GAME_RELEASE={version:'2.2.2',note:'Große Comic-Szenen beim Auf- und Abladen; Rückkehrbutton bei Freischaltungen'};
+const GAME_RELEASE={version:'2.2.3',note:'iPhone: Ton und Radio nach dem Entsperren wieder aufnehmen; bei Bedarf Ton fortsetzen.'};
 const GAME_VERSION_KEY='ak-comic-pro-last-played-version';
 function compareGameVersions(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d);}return 0;}
 function detectGameUpdate(){try{
@@ -2328,7 +2328,7 @@ const radioTracks=[1,2,3,4].map(n=>({name:'Auto Klevenz PRO · Titel '+String(n)
 const RADIO_PREF='ak-comic-pro-radio-v1';
 let roadDuckUntil=-1;
 let musicEnabled=false,musicContext=null,musicGain=null,musicSource=null,musicUnavailable=false,musicLast=-1000;
-let radioPlayer=null,radioIndex=0,radioShuffle=false,radioHistory=[],radioStarted=false,radioPending=false,radioBlocked=false,radioVolumeTarget=-1,radioHadPermission=false;
+let radioPlayer=null,radioIndex=0,radioShuffle=false,radioHistory=[],radioStarted=false,radioPending=false,radioBlocked=false,radioVolumeTarget=-1,radioHadPermission=false,radioPlayTicket=0;
 try{let r=JSON.parse(localStorage.getItem(RADIO_PREF)||'{}');radioIndex=Number.isInteger(r.index)&&r.index>=0&&r.index<radioTracks.length?r.index:0;radioShuffle=!!r.shuffle;if(Number.isFinite(r.volume))proAudio.music=Math.max(0,Math.min(1,r.volume));}catch{}
 function saveRadio(){try{localStorage.setItem(RADIO_PREF,JSON.stringify({index:radioIndex,shuffle:radioShuffle,volume:proAudio.music}));localStorage.setItem('ak-comic-pro-music',musicEnabled?'on':'off');}catch{}}
 function radioLabel(){return radioTracks[radioIndex].name;}
@@ -2359,7 +2359,7 @@ function setMusicGain(goal){
  else if(radioPlayer){try{radioPlayer.volume=Math.max(0,Math.min(1,goal));radioPlayer.muted=goal===0;}catch{}}
 }
 // The quiet instrumental has its own gain and never overlaps the four radio songs.
-let backgroundPlayer=null,backgroundGain=null,backgroundContext=null,backgroundSource=null,backgroundTarget=-1,backgroundPending=false,backgroundAllowed=false,backgroundBlocked=false;
+let backgroundPlayer=null,backgroundGain=null,backgroundContext=null,backgroundSource=null,backgroundTarget=-1,backgroundPending=false,backgroundAllowed=false,backgroundBlocked=false,backgroundPlayTicket=0;
 function backgroundCanPlay(){return masterSoundEnabled&&!musicEnabled&&proAudio.background>0&&!document.hidden&&!portraitBlocked&&!rotationPaused&&!rotationExit;}
 function backgroundLevel(){
  if(!backgroundCanPlay()||!$('splash').hidden)return 0;
@@ -2389,8 +2389,8 @@ function syncBackground(gesture=false){
  if(gesture){backgroundBlocked=false;resumeGameContext(backgroundContext);}
  setBackgroundGain(backgroundLevel());
  if(!backgroundPlayer.paused||backgroundPending||backgroundBlocked)return;
- backgroundPending=true;
- try{Promise.resolve(backgroundPlayer.play()).then(()=>{backgroundAllowed=true;backgroundBlocked=false;}).catch(()=>{backgroundBlocked=true;}).finally(()=>{backgroundPending=false;if(!backgroundCanPlay())pauseBackground();});}catch{backgroundPending=false;backgroundBlocked=true;}
+ backgroundPending=true;const ticket=++backgroundPlayTicket;
+ try{Promise.resolve(backgroundPlayer.play()).then(()=>{if(ticket===backgroundPlayTicket){backgroundAllowed=true;backgroundBlocked=false;}}).catch(()=>{if(ticket===backgroundPlayTicket)backgroundBlocked=true;}).finally(()=>{if(ticket===backgroundPlayTicket)backgroundPending=false;if(!backgroundCanPlay())pauseBackground();});}catch{if(ticket===backgroundPlayTicket){backgroundPending=false;backgroundBlocked=true;}}
 }
 function radioCanPlay(){return masterSoundEnabled&&musicEnabled&&!document.hidden&&!portraitBlocked&&!rotationPaused&&!rotationExit;}
 function initRadio(){
@@ -2413,11 +2413,11 @@ function activateMusic(gesture=true){
  radioStarted=true;if(gesture){radioBlocked=false;resumeGameContext(musicContext);}
  setMusicGain(musicLevel());
  if(!radioPlayer.paused||radioPending||radioBlocked)return;
- radioPending=true;
- try{const p=radioPlayer.play();Promise.resolve(p).then(()=>{radioHadPermission=true;radioBlocked=false;}).catch(()=>{radioBlocked=true;}).finally(()=>{radioPending=false;if(!radioCanPlay())radioPlayer.pause();updateMusicToggle();});}catch{radioPending=false;radioBlocked=true;updateMusicToggle();}
+ radioPending=true;const ticket=++radioPlayTicket;
+ try{const p=radioPlayer.play();Promise.resolve(p).then(()=>{if(ticket===radioPlayTicket){radioHadPermission=true;radioBlocked=false;}}).catch(()=>{if(ticket===radioPlayTicket)radioBlocked=true;}).finally(()=>{if(ticket===radioPlayTicket)radioPending=false;if(!radioCanPlay())radioPlayer.pause();updateMusicToggle();});}catch{if(ticket===radioPlayTicket){radioPending=false;radioBlocked=true;}updateMusicToggle();}
 }
 function updateMusic(time){
- if(time-musicLast<100)return;musicLast=time;
+ if(time-musicLast<100)return;musicLast=time;monitorAudioWake(time);
  syncBackground(false);
  if(!radioCanPlay()){setMusicGain(0);if(radioPlayer&&!radioPlayer.paused)radioPlayer.pause();}
  else if(radioStarted&&radioPlayer){setMusicGain(musicLevel());if(radioHadPermission&&radioPlayer.paused&&!radioBlocked)activateMusic(false);}
@@ -2479,22 +2479,71 @@ function bindRadioUI(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('radioPanel').hidden)closeRadioPanel();});
  updateMusicToggle();
 }
-let audioWakePending=false;
-function suspendAudioForWake(){audioWakePending=true;setMusicGain(0);radioPlayer?.pause();pauseBackground();}
+// iOS can interrupt the shared AudioContext after visibility/focus has already fired.
+// Keep the original media element, track position, and all user sound preferences.
+let audioWakePending=false,audioWakeArmed=false,audioWakeStartedAt=null,audioWakeNextAt=0,audioWakeAttempts=0;
+function audioWakeAllowed(){return masterSoundEnabled&&!document.hidden&&!portraitBlocked&&!rotationPaused&&!rotationExit;}
+function audioWakeContexts(){
+ return new Set([musicEnabled?musicContext:backgroundContext,engineSoundEnabled?engineContext:null,dialogueEnabled?dialogueContext:null,engineSoundEnabled?hydraulicContext:null].filter(c=>c&&c.state!=='closed'));
+}
+function audioWakeReady(){
+ if([...audioWakeContexts()].some(c=>c.state!=='running'))return false;
+ if(musicEnabled&&radioStarted&&radioPlayer&&(radioPlayer.paused||radioBlocked))return false;
+ if(!musicEnabled&&backgroundCanPlay()&&backgroundPlayer&&(backgroundPlayer.paused||backgroundBlocked))return false;
+ return true;
+}
+function showAudioWakeButton(show){
+ const b=$('audioWakeResume');if(b)b.hidden=!show||!audioWakeAllowed()||!$('splash').hidden;
+}
+function suspendAudioForWake(){
+ audioWakeArmed=true;audioWakePending=true;audioWakeStartedAt=null;audioWakeAttempts=0;audioWakeNextAt=0;showAudioWakeButton(false);
+ ++radioPlayTicket;radioPending=false;++backgroundPlayTicket;backgroundPending=false;
+ setMusicGain(0);radioPlayer?.pause();pauseBackground();stopHydraulics();
+}
+function finishAudioWake(){
+ audioWakePending=false;audioWakeStartedAt=null;audioWakeAttempts=0;showAudioWakeButton(false);
+ if(dialogueEnabled&&dialogueContext?.state==='running'){dialogueUnlocked=true;flushDialogue();}
+}
 function resumeAudioAfterWake(gesture=false){
- if(document.hidden||portraitBlocked||rotationPaused||rotationExit||!masterSoundEnabled)return;
+ if(!audioWakeAllowed()){showAudioWakeButton(false);return;}
  if(!audioWakePending&&!gesture)return;
- const active=musicEnabled?musicContext:backgroundContext;
- for(const ctx of new Set([active,engineSoundEnabled?engineContext:null,dialogueEnabled?dialogueContext:null]))if(ctx)resumeGameContext(ctx);
+ const now=performance.now();
+ if(audioWakeStartedAt===null){audioWakeStartedAt=now;audioWakeAttempts=0;}
+ if(!gesture&&audioWakeAttempts>0&&now<audioWakeNextAt)return;
+ if(!gesture&&audioWakeAttempts>=5)return;
+ audioWakePending=true;audioWakeAttempts++;audioWakeNextAt=now+([250,500,850,1200,1600][Math.min(audioWakeAttempts-1,4)]);
+ // Call resume and play directly in the real touch/click, never await first.
+ for(const ctx of audioWakeContexts())resumeGameContext(ctx);
+ if(gesture){
+  if(radioPlayer?.paused&&radioPending){++radioPlayTicket;radioPending=false;}
+  if(backgroundPlayer?.paused&&backgroundPending){++backgroundPlayTicket;backgroundPending=false;}
+  if(engineSoundEnabled&&!engineSource)activateEngine();
+  if(dialogueEnabled)unlockDialogue();
+ }
  if(musicEnabled&&radioStarted){radioBlocked=false;radioVolumeTarget=-1;activateMusic(gesture);}
  else if(!musicEnabled&&(backgroundAllowed||backgroundPlayer||gesture)){backgroundBlocked=false;backgroundTarget=-1;syncBackground(gesture||!backgroundAllowed);}
- // Safari may require a real touch after an interrupted AudioContext.
- audioWakePending=!gesture;
+ if(audioWakeReady())finishAudioWake();
+ else if(gesture||now-audioWakeStartedAt>=1200)showAudioWakeButton(true);
+}
+function monitorAudioWake(now){
+ if(!audioWakeAllowed()){showAudioWakeButton(false);return;}
+ if(!audioWakeArmed)return;
+ // Some WebKit versions report the interruption only after the page is visible.
+ if(!audioWakePending&&([...audioWakeContexts()].some(c=>c.state!=='running')||(musicEnabled&&radioStarted&&radioHadPermission&&radioBlocked)||(!musicEnabled&&backgroundAllowed&&backgroundBlocked))){
+  audioWakePending=true;audioWakeStartedAt=null;audioWakeAttempts=0;audioWakeNextAt=0;
+ }
+ if(!audioWakePending)return;
+ if(audioWakeReady()){finishAudioWake();return;}
+ if(now>=audioWakeNextAt&&audioWakeAttempts<5)resumeAudioAfterWake(false);
+ if(audioWakePending&&audioWakeStartedAt!==null&&now-audioWakeStartedAt>=1200)showAudioWakeButton(true);
 }
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden)suspendAudioForWake();else resumeAudioAfterWake(false);});
 window.addEventListener('pageshow',()=>resumeAudioAfterWake(false));
 window.addEventListener('focus',()=>resumeAudioAfterWake(false));
 window.addEventListener('pagehide',()=>{suspendAudioForWake();saveRadio();});
+// Touch fallback also works if a joystick consumes the ordinary click event.
+window.addEventListener('touchend',e=>{if(audioWakePending&&e.isTrusted!==false&&!e.target?.closest?.('#audioWakeResume'))resumeAudioAfterWake(true);},{capture:true,passive:true});
+$('audioWakeResume').onclick=()=>resumeAudioAfterWake(true);
 bindRadioUI();
 const dkMilestones=[{base:'k',name:'Kronau',need:45},{base:'s',name:'St. Leon-Rot',need:90}];
 const dkQuiz=[
@@ -2771,7 +2820,7 @@ function resumeAfterRotation(e){
  rotationExit=false;
  if(portraitBlocked){rotationPaused=true;rotationResumeWanted=true;syncRotateOverlay();return;}
  rotationPaused=false;rotationResumeWanted=false;keys={};touch={};resetDrive();last=performance.now();recLast=last;
- syncRotateOverlay();unlockGameAudio();if(!paused&&['drive','return'].includes(stage))showRadioHint();
+ syncRotateOverlay();if(audioWakePending)resumeAudioAfterWake(!!e);unlockGameAudio();if(!paused&&['drive','return'].includes(stage))showRadioHint();
  if(!isFullscreen()){fullScreenAutoAttempted=false;fullScreenAttempts=0;if(e)autoFullscreen(e);}
 }
 function leaveGame(){
@@ -2832,12 +2881,13 @@ function enableGameAudio(test=false){
  engineButtons();updateMusicToggle();updateDialogueToggle();
 }
 function handleGameGesture(e){
- if(portraitBlocked||rotationPaused||rotationExit||e?.isTrusted===false||window.navigator?.userActivation?.isActive===false)return;
+ if(portraitBlocked||rotationPaused||rotationExit||e?.isTrusted===false)return;
  if(e.type==='pointerup'&&e.pointerType==='mouse')return;
  if(e.type==='keydown'&&(e.repeat||['Escape','Tab','Shift','Control','Alt','Meta'].includes(e.key)))return;
- if(audioWakePending)resumeAudioAfterWake(true);
+ if(audioWakePending&&!e.target?.closest?.('#audioWakeResume'))resumeAudioAfterWake(true);
+ if(window.navigator?.userActivation?.isActive===false)return;
  // Explicit audio/start controls own their activation, without fullscreen consuming it first.
- if(e.target?.closest?.('#radioToggle,#radioPanel,#horn,#splashStart,#splashSound,#soundToggle,#masterSoundMenu,#engineToggle,#musicToggle,#dialogueToggle,#allSoundTest,#leaveGame,#rotateContinue,#rotateLeave'))return;
+ if(e.target?.closest?.('#audioWakeResume,#radioToggle,#radioPanel,#horn,#splashStart,#splashSound,#soundToggle,#masterSoundMenu,#engineToggle,#musicToggle,#dialogueToggle,#allSoundTest,#leaveGame,#rotateContinue,#rotateLeave'))return;
  unlockGameAudio();autoFullscreen(e);
 }
 window.addEventListener('click',handleGameGesture,{capture:true});
