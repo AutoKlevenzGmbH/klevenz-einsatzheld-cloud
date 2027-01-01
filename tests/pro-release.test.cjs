@@ -177,3 +177,49 @@ assert(run("sceneBuildings.every(b=>!expansionPlots.some(r=>rectOverlap(r,b,3)))
 assert(run("customerModels.every(m=>extremeArt['model-'+m.id+'-top']&&extremeArt['model-'+m.id+'-side'])"));
 assert(src.includes('pose.move*17'));assert(src.includes('paintedRollingWheels'));
 console.log('PASS all 11 expansion plots and actual road/driveway clearances, no overlapping scenery, new unlock only, 18 painted vehicle sprites, rolling wheels');
+
+// Quiz 2.2.13: correct card, useful correction, safe skip, photo order, DK repair ID mapping.
+run("ageBand='18+';job={...jobs[6],type:'service'};truck=fleet.find(f=>f.id==='service');mainIndex=2;extras=normalizeExtras(null);adventureScene()");
+assert(get('modal').html.includes('Tippe auf die Karte mit dem Haken'));
+get('adventureTile0').onclick();
+assert.equal(get('miniStatus').textContent,'Noch nicht. Wähle diese Karte: Freigabe erteilt');
+assert.equal(run('extras.mini'),0);
+get('adventureTile2').onclick();assert.equal(run('extras.mini'),1);
+get('adventureTile2').onclick();assert.equal(run('extras.mini'),1);
+run("stage='scene';mainIndex=0;photoSequence(()=>{stage='recover'})");
+assert(get('modal').html.includes('So geht es weiter: Foto'));
+get('photoOrder0').onclick();assert.equal(get('photoSequenceStatus').textContent,'Noch nicht. Wähle diese Karte: Foto – vor dem Transport');
+get('photoOrder2').onclick();assert.match(get('photoSequenceStatus').textContent,/Fahrzeug transportieren/);
+get('photoOrder0').onclick();assert.match(get('photoSequenceStatus').textContent,/Fahrzeug übergeben/);
+get('photoOrder1').onclick();assert.equal(run('stage'),'recover');
+run("startCustomerRepair=()=>{stage='dk-test-complete'};mainIndex=0");
+for(const [id,index] of [['lock',0],['key',0],['keyprogram',0],['lostkey',0],['ecu',1],['electronics',2]]){
+ run("stage='scene';dkMiniGame({base:'k',mechanic:0},repairTypes.find(x=>x.id==="+JSON.stringify(id)+"),'game')");
+ get('adventureTile'+((index+1)%3)).onclick();assert.equal(run('stage'),'scene');
+ get('adventureTile'+index).onclick();assert.equal(run('stage'),'dk-test-complete',id);
+}
+for(const lang of ['hr','tr']){
+ run('akLanguage='+JSON.stringify(lang));
+ assert(run("quiz.concat(kidQuiz,dkQuiz).every(q=>q.a.length===3&&q.correct>=0&&q.correct<3&&q.info&&[q.q,q.info,...q.a].every(t=>akLocales[akLanguage].map.has(t)))"));
+ assert.notEqual(run("akTranslate('Mach ein Foto vom Fahrzeug. Tippe auf die Karte mit der Kamera.')"),'Mach ein Foto vom Fahrzeug. Tippe auf die Karte mit der Kamera.');
+}
+console.log('PASS plain-language task cards, corrective hints, three-step photos, DK key/lock/ECU/electronics mapping, all 26 question translations');
+
+// New crane phases and optional cosmetic tuning unlocks preserve the original fleet IDs.
+run("ageBand='18+';character=7;stage='offer';tows=34;taler=5000;bought=[];tuningMenu('game')");
+assert(get('modal').html.includes('Plateau Sport Edition'));
+get('tune-flatbed').onclick();assert(!run("bought.includes('tune-flatbed')"));assert.equal(run('taler'),5000);
+run("tows=35;tuningMenu('game')");get('tune-flatbed').onclick();
+assert(run("tuningEquipped('flatbed')"));assert.equal(run('taler'),4050);
+get('tune-flatbed').onclick();assert(!run("tuningEquipped('flatbed')"));assert.equal(run('taler'),4050);
+get('tune-flatbed').onclick();assert(run("tuningEquipped('flatbed')"));assert.equal(run('taler'),4050);
+assert.equal(run("fleet.find(f=>f.id==='flatbed').speed"),275);
+assert.equal(run("craneRecoveryPose(.23).move"),0);
+assert.equal(run("craneRecoveryPose(.40).lift"),1);
+assert.equal(run("craneRecoveryPose(.64).move"),1);
+assert.equal(run("craneRecoveryPose(.80).lift"),0);
+assert(run("craneRecoveryPose(.94).secured"));
+assert.equal(run("recoveryStep('crane',false,.7)[3]"),'Fahrzeug auf das Plateau absenken');
+assert.equal(run("recoveryStep('crane',true,.5)[3]"),'Zum Stellplatz schwenken');
+assert(run("['flatbed','heavy','wheel'].every(type=>[false,true].every(unload=>[0,1,2].every(i=>matchedComicPlacement(type,unload,false,i)[2]===matchedComicPlacement(type,unload,false,0)[2])))"));
+console.log('PASS stable customer proportions, sequential crane phases, unlock-and-toggle tuning, unchanged mission vehicle identity');

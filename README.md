@@ -34,3 +34,12 @@ Dritte Sprachauswahl in PRO. Deutscher und kroatischer Sprachumfang bleiben erha
 
 ### 2.2.10 – Drei Radiosender
 Beim Start und beim Sprachenwechsel wird der passende Sender ausgewählt. Radio bleibt beim Start aus. Manuelle Senderwahl, zehn einzeln herunterladbare Titel, alle bisherigen Funktionen bleiben erhalten.
+
+### 2.2.11 – Verständliche Mini-Aufträge und Quizfragen
+Klarere Karten, eindeutige Fragen, Erklärungen, korrekte DK-Zündschloss-Zuordnung, vollständige neue Quiztexte DE/HR/TR. Bestehende Quiz-Indizes und Spielstände bleiben erhalten.
+
+### 2.2.12 – Bergungsproportionen und Tuning
+Kranillustration jetzt kontinuierlich, Hebegeschirr und Abstützung animiert, Maße der Fahrzeugbilder angepasst. Drei Sondereditionen als optionale kosmetische Freischaltungen, bestehende Spielstände und Fahrzeugtypen bleiben erhalten.
+
+### 2.2.13 – Internationale Radiosender
+Carpați Drive FM und Bella Strada FM mit je vier vom Betreiber gelieferten MP3s. 18 Songs, fünf Sprachoptionen. Bestehende Spielstände, Worker und D1 bleiben erhalten.

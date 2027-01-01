@@ -21,7 +21,7 @@ vm.runInContext("akLanguage='hr';akTranslateText(fake)",context);fake.data='Fahr
 vm.runInContext('akTranslateText(fake)',context);assert.equal(fake.data,'Utovari vozilo');
 vm.runInContext("akLanguage='de';akTranslateText(fake)",context);assert.equal(fake.data,'Fahrzeug aufladen');
 assert(source.includes('target.insertBefore(box,target.firstChild)'));assert(source.includes("g.fillText(akTranslate(value),x,y)"));
-assert(source.includes('const GAME_RELEASE={version:\'2.2.10\''));
+assert(source.includes('const GAME_RELEASE={version:\'2.2.13\''));
 console.log('PASS Croatian UI, quiz, vehicle, radio, canvas labels, dynamic text, reversible translation and preserved song titles.');
 vm.runInContext("akLanguage='tr'",context);
 for (const [input,expected] of [
@@ -36,3 +36,13 @@ vm.runInContext("akLanguage='de';akTranslateText(fake)",context);assert.equal(fa
 vm.runInContext("akLanguage='tr';akTranslateText(fake)",context);assert.equal(fake.data,'İş emrini kabul et');
 assert(source.includes('data-ak-lang="tr"'));
 console.log('PASS Turkish UI, canvas labels, independent locale cache and reversible DE/HR/TR switching.');
+
+for(const [locale,checks] of [
+ ['ro',[['Mit Ton starten','Pornește cu sunet'],['Auftrag annehmen','Acceptă comanda'],['Wie alt bist du?','Câți ani ai?'],['Kran-Abschleppwagen','Autospecială cu macara'],['Welche Karte zeigt die erteilte Spielfreigabe?','Ce card arată autorizarea acordată în joc?'],['Plecăm la Mare','Plecăm la Mare'],['Getunte Abschlepper','Autospeciale personalizate']]],
+ ['it',[['Mit Ton starten','Avvia con audio'],['Auftrag annehmen','Accetta incarico'],['Wie alt bist du?','Quanti anni hai?'],['Kran-Abschleppwagen','Carro attrezzi con gru'],['Welche Karte zeigt die erteilte Spielfreigabe?','Quale scheda indica l’autorizzazione concessa nel gioco?'],['Un Sorriso sulla Strada','Un Sorriso sulla Strada'],['Getunte Abschlepper','Carri attrezzi personalizzati']]]
+]){
+ vm.runInContext('akLanguage='+JSON.stringify(locale),context);
+ for(const [input,expected] of checks)assert.equal(t(input),expected,input);
+}
+assert(source.includes('data-ak-lang="ro"'));assert(source.includes('data-ak-lang="it"'));
+console.log('PASS Romanian and Italian core menus, quiz, tuning, and title preservation');
