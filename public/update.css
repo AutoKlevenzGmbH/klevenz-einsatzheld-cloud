@@ -1,0 +1,6 @@
+#akUpdateNotice[hidden],#akUpdateStatus[hidden]{display:none!important}
+#akUpdateNotice{position:fixed;z-index:2147483640;top:max(9px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 28px));background:#18252f;color:#f6fafc;border:1px solid #ffce17;border-radius:12px;padding:12px;box-shadow:0 6px 25px #0009;font:13px system-ui,sans-serif;box-sizing:border-box}
+#akUpdateTitle{display:block;color:#ffce17;font-size:15px}#akUpdateNotice small{display:block;line-height:1.35;margin-top:3px;color:#e0e8ed}
+.akUpdateActions{display:flex;gap:8px;margin-top:9px}#akUpdateNotice button{border:1px solid #788894;border-radius:8px;background:#34444f;color:white;font:700 13px system-ui,sans-serif;min-height:36px;padding:6px 12px;cursor:pointer}#akUpdateNow{background:#ffce17!important;color:#17212b!important;border-color:#ffce17!important;flex:1}
+#akUpdateNotice button:disabled{opacity:.55;cursor:wait}#akUpdateStatus{color:#ffd26e!important}
+@media(max-height:460px){#akUpdateNotice{width:min(380px,calc(100% - 28px));padding:8px}#akUpdateNotice button{min-height:32px}.akUpdateActions{margin-top:5px}}

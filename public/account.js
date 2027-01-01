@@ -70,7 +70,14 @@ function manage(){if(!account)return;gate();view('accountManage');$('manageCodeV
 async function signout(){if(!confirm('Spielerkonto wechseln? Der zuletzt gespeicherte Spielstand bleibt in der Cloud.'))return;if(started&&!await flush()){notice('Bitte erst den Cloud-Spielstand synchronisieren. Bei einem Konflikt die Seite neu laden.');return;}localBackup(account?.id,snapshot());try{await request('logout');}catch{}del(CODE);del(AUTHMODE);del(META);del(CAREER);del(CP);for(const k of privateKeys)del(k);location.reload();}
 async function erase(){if(!confirm('Spielerkonto und Cloud-Spielstand wirklich dauerhaft löschen?'))return;try{await request('delete',{confirm:'DELETE'});del(prefix+'cloud-backup-'+account.id);del(CODE);del(AUTHMODE);for(const px of ['ak-','ak-comic-']){for(const key of ['cloud-meta-v1','towing-pro','towing-pro-active-v1','pro-player-name','pro-age-band','pro-docs','pro-boss','cloud-backup-'+account.id])del(px+key);}location.reload();}catch{notice('Löschen momentan nicht möglich. Bitte erneut versuchen.');}}
 async function copy(input){input.select();try{await navigator.clipboard.writeText(input.value);notice('Spielercode kopiert.');}catch{notice('Bitte den markierten Code kopieren.');}}
-window.GameAccount={started:begin,queueSave,manage,flush};
+async function prepareUpdate(){
+ if(!started||!active)return true;
+ // An existing autosave must finish before the final checkpoint is uploaded.
+ for(let i=0;busy&&i<50;i++)await new Promise(r=>setTimeout(r,100));
+ if(busy||conflict)return false;
+ return flush();
+}
+window.GameAccount={started:begin,queueSave,manage,flush,prepareUpdate,ranking:()=>request("ranking")};
 btn('openEmailLogin',()=>openEmail(false));btn('openEmailRegister',()=>openEmail(true));btn('submitEmail',submitEmail);btn('emailBack',()=>view('accountLogin'));btn('codeLinkEmail',()=>openLink('accountCodePanel'));btn('manageLinkEmail',()=>openLink('accountManage'));btn('linkSubmit',linkEmail);btn('linkBack',closeLink);
 btn('createAccount',register);btn('loginAccount',()=>login($('accountCodeInput').value));btn('copyAccountCode',()=>copy($('accountCodeValue')));btn('accountPlay',loadGame);btn('accountClose',()=>gate(false));btn('accountLogout',signout);btn('accountDelete',erase);btn('manageCopy',()=>copy($('manageCodeValue')));
 $('accountCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')login(e.target.value);});

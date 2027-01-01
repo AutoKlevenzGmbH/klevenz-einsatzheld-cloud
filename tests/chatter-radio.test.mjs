@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
+const s=fs.readFileSync(new URL('../public/comic/game.js',import.meta.url),'utf8');
+const range=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+a.length));
+const played=[];let now=10000;
+const ctx={state:'running',createBufferSource(){return {buffer:null,connect(){},stop(){},start(){played.push(this.buffer.id)}}},createGain(){return {gain:{value:0},connect(){}}}};
+const context=vm.createContext({masterSoundEnabled:true,dialogueEnabled:true,proAudio:{voice:true,radio:.36},musicEnabled:false,stage:'drive',document:{hidden:false},$:()=>({hidden:true}),dialoguePlain:t=>t,performance:{now:()=>now},dialogueContext:ctx,dialogueUnlocked:true,dialoguePending:null,dialogueSource:null,dialogueGain:null,dialoguePriority:0,dialogueBusyUntil:0,dialogueLastAt:-9999,dialogueLastKey:'',newVoiceBuffers:{chef:{id:'chef',duration:1.4},dispo:{id:'dispo',duration:1.3},fahrer:{id:'fahrer',duration:1.2}},dialoguePCM:()=>({id:'synth',duration:.8}),radioCueBuffer:()=>({id:'cue',duration:.2}),masterOutput:()=>({})});
+vm.runInContext(range('function stopDialogue(', 'const newVoiceBuffers='),context);
+const run=x=>vm.runInContext(x,context);
+const request=(r,t='Meldung')=>{now+=5000;run('requestDialogue('+JSON.stringify(r)+','+JSON.stringify(t)+')')};
+request('hero');request('boss');request('yanbul');assert.deepEqual(played,['fahrer','chef','dispo']);
+run('musicEnabled=true');request('legend');assert.equal(played.at(-1),'cue');
+run('proAudio.voice=false;musicEnabled=false');request('driver');assert.equal(played.at(-1),'cue');
+run('proAudio.voice=true;stage="recover"');request('hero','Bergung');assert.equal(played.length,5);
+run('stage="drive";masterSoundEnabled=false');request('driver','Stumm');assert.equal(played.length,5);
+run('masterSoundEnabled=true;dialogueEnabled=false');request('driver','Stumm 2');assert.equal(played.length,5);
+assert(s.includes('road:.80,voice:true'));assert(s.includes('proAudio.voice=v.chatter!==false'));assert(s.includes('if(musicEnabled){stopDialogue();activateMusic(true);}'));
+console.log('PASS short voices with radio OFF, no chatter with radio ON, separate mute and no recovery interruption');

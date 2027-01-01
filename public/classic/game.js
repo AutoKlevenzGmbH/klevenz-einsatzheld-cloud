@@ -530,7 +530,7 @@ function bossInbox(from){openModal('<div class="eyebrow">Simulierte interne Nach
 $('amber').onclick=()=>{amber=!amber;$('amber').classList.toggle('active',amber);};$('recoveryPause').onclick=pauseRecovery;
 updateDispatcherHeader();
 if(bossArt)$('bossAvatar').innerHTML=artPic(bossArt,'bossPic','Comic-Porträt Dennis');
-$('splashlogo').src=logoYellowData;$('splashlogoRed').src=logoRedData;
+
 $('splashVersion').textContent='Version '+GAME_RELEASE.version;
 $('splashUpdate').hidden=!gameUpdatePending;
 if(gameUpdatePending)$('splashUpdateNote').textContent=GAME_RELEASE.note;
@@ -1384,6 +1384,13 @@ function validJob(j){return !!(j&&typeof j.title==='string'&&nodes[j.node]&&depo
 function savedPosition(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.a)&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H;}
 function fleetEntry(value){return fleet.find(f=>f.id===(typeof value==='string'?value:value?.id))||null;}
 function normalizeSuspended(v){if(!v||!validJob(v.job)||!savedPosition(v.position)||!fleetEntry(v.truck))return null;return {...v,truck:fleetEntry(v.truck),position:{x:v.position.x,y:v.position.y,a:v.position.a,vx:0,vy:0}};}
+// Save safely before the player explicitly installs an update.
+window.GamePrepareUpdate=()=>{
+ if(!job||!ageBand||!$('splash').hidden)return true;
+ const previous=paused;paused=true;
+ if(!saveCheckpoint(true)){paused=previous;return false;}
+ return ()=>{paused=previous;last=performance.now();};
+};
 function saveCheckpoint(explicit=false){
  if(!job||!ageBand||!$('splash').hidden)return false;
  try{

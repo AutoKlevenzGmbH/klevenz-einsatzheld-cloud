@@ -19,6 +19,11 @@ vm.runInContext(src,env,{timeout:15000});
 const assert=require('node:assert/strict');
 const run=x=>vm.runInContext(x,env);
 (async()=>{
+ assert.equal(run('musicEnabled'),false);assert.equal(run('radioPlayer'),null);
+ run("portraitBlocked=false;$('splash').hidden=true;stage='drive';showRadioHint()");
+ assert.equal(run('radioHintShown'),true);assert.equal(get('radioHeroHint').hidden,false);
+ run("hideRadioHint();showRadioHint()");assert.equal(get('radioHeroHint').hidden,true);
+ assert(markup.includes('Auch bei Einsatzhelden darf Musik nicht fehlen!'));
  run("portraitBlocked=false;rotationPaused=false;rotationExit=false;document.hidden=false;$('splash').hidden=true;stage='drive';paused=false;masterSoundEnabled=true;musicEnabled=true;activateMusic()");
  await new Promise(r=>setImmediate(r));
  assert.equal(run('radioTracks.length'),4);

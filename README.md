@@ -1,8 +1,18 @@
+2.0.24 – Reifen- und Batterie-Werkstatttransporte mit M. Beinlich und T. Fieser, kurze Werkstattsimulation, Kundenabholung, mehr Abwechslung ab Einsatz 6, Leistungs- und Freischaltungsübersicht beim Start. Keine D1-Migration.
+
+2.0.23 – Beide Ladebildschirme ohne die zwei zusätzlich eingefügten Standortlogos. Das Comic-Ladebild, Warnlichter und Unternehmenslogos im Spiel bleiben erhalten.
+
+2.0.22 – Karriere & Abenteuer: verschiedene Einstiegsaufträge, echte zwei Pkw-Transporte, saisonale Ereignisse, Sammelalbum, Mini-Aufgaben, freiwillige anonyme Bestenliste für 18+, leisere Effekte bei Radio an. Cloud-Speicherprüfung für alle PRO-Zusatzfelder korrigiert. Keine D1-Migration.
+
+2.0.21 – Comic-Genuschel bei ausgeschaltetem Radio; kurze Funkzeichen bei Musik, kein Genuschel bei eingeschaltetem Radio. Getrennte Lautstärke und Gesamtton bleiben erhalten.
+
+2.0.20 – Update-Prüfung in beiden Editionen, mit Jetzt aktualisieren/Später und vorheriger Sicherung des Spielstands. Comic-Radio startet ausgeschaltet; einmaliger Sprechblasen-Tipp beim Fahren.
+
 2.0.19 – Radio: Button „Unsere Songs herunterladen“ mit vier separaten MP3-Downloads. Alle Songs sind auch ohne aktivierten Ton herunterladbar.
 
-2.0.19 – Comic-Kranbergung: separat animierte Kransegmente, Stützfüße, synchronisierte Drauf- und Seitenansicht, niedrigeres Plateau.
+2.0.18 – Comic-Kranbergung: separat animierte Kransegmente, Stützfüße, synchronisierte Drauf- und Seitenansicht, niedrigeres Plateau.
 
-# Auto Klevenz PRO – Release 2.0.19
+# Auto Klevenz PRO – Release 2.0.24
 Siehe README-UPDATE-2.0.txt für das vollständige Update, Installationsanleitung und Änderungen. Classic und PRO bleiben verfügbar; Cloudflare D1 und ADMIN_TOKEN bleiben bestehen. Die Veröffentlichung der vier bereitgestellten Songs setzt ausreichende Nutzungsrechte voraus.
 
 Neu 2.0.12 – AUTO KLEVENZ PRO:

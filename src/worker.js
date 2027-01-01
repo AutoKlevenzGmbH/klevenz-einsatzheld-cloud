@@ -85,7 +85,12 @@ function safeState(s){
  if(c.finalDriver!==undefined&&(!Number.isInteger(c.finalDriver)||c.finalDriver<0||c.finalDriver>6))return null;
  if(!number(c.score)||!number(c.taler)||!number(c.mainIndex)||!number(c.tows))return null;
  for(const k of ['legacyHeroAccess','legacyDkAccess','bought','quizDone','builtRegions','driverRuns','dkAnnounced','repairOrders','factsSeen'])if(c[k]!==undefined&&(!Array.isArray(c[k])||c[k].length>2000))return null;
- if(c.extras!==undefined){const e=c.extras;if(!plain(e)||Object.keys(e).some(k=>!['fuel','dirt','day','daily','claimed','stars','ratings','team'].includes(k))||!['fuel','dirt','daily','stars','ratings','team'].every(k=>Number.isSafeInteger(e[k])&&e[k]>=0)||e.fuel>100||e.dirt>100||e.daily>5||typeof e.claimed!=='boolean'||typeof e.day!=='string'||!/^([0-9]{4}-[0-9]{2}-[0-9]{2})?$/.test(e.day))return null;}
+ if(c.extras!==undefined){
+  const e=c.extras,ints=['officeAt','reception','accounts','officeBonus','maintenance','parts','cleanStreak','praiseAt','partyAt','multi','mini','adventureAt'],bools=['claimed','varietyClaimed','ranking'],kinds=['service','flatbed','crane','heavy','wheel','carrier','multi','dk','night','snow','storm','secret'];
+  if(!plain(e)||Object.keys(e).some(k=>!['fuel','dirt','day','daily','stars','ratings','team','partyMilestones','kinds','dailyKinds',...ints,...bools].includes(k))||!['fuel','dirt','daily','stars','ratings','team'].every(k=>number(e[k]))||ints.some(k=>e[k]!==undefined&&!number(e[k]))||bools.some(k=>e[k]!==undefined&&typeof e[k]!=='boolean')||e.fuel>100||e.dirt>100||e.daily>5||typeof e.claimed!=='boolean'||typeof e.day!=='string'||!/^([0-9]{4}-[0-9]{2}-[0-9]{2})?$/.test(e.day))return null;
+  if(e.partyMilestones!==undefined&&(!Array.isArray(e.partyMilestones)||e.partyMilestones.length>5||e.partyMilestones.some(n=>![25,50,100,200,500].includes(n))))return null;
+  for(const k of ['kinds','dailyKinds'])if(e[k]!==undefined&&(!Array.isArray(e[k])||e[k].length>12||e[k].some(v=>!kinds.includes(v))))return null;
+ }
  // Game-authored data only; no age, name, or contact details are accepted.
  const cp=s.checkpoint===null||s.checkpoint===undefined?null:s.checkpoint;
  if(cp!==null&&(!plain(cp)||cp.version!==1||!plain(cp.active)||cp.mainIndex!==c.mainIndex||cp.score!==c.score||cp.sideCount!==c.sideCount))return null;
@@ -100,6 +105,7 @@ function slots(player){
 function session(player,edition='classic'){const slot=slots(player)[edition];return {id:player.id,revision:slot.revision,state:slot.state,updatedAt:player.updated_at};}
 export default {async fetch(request,env){
  const url=new URL(request.url),p=url.pathname,edition=url.searchParams.get('edition')==='comic'?'comic':'classic';
+ if(p==='/version.json'){const asset=await env.ASSETS.fetch(request);const headers=new Headers(asset.headers);headers.set('Cache-Control','no-store, max-age=0');return new Response(asset.body,{status:asset.status,headers});}
  if(!p.startsWith('/api/')) return env.ASSETS.fetch(request);
  if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)return error('Anfrage nicht erlaubt.',403);
  try{
@@ -123,6 +129,11 @@ export default {async fetch(request,env){
    return json({id,code:rawCode,revision:0,state:null,updatedAt:null,authMode:'code',emailLinked:false},201);
   }
   const player=await authenticate(request,env);if(!player)return error('Spielercode ungültig.',401);
+  if(p==='/api/ranking'){
+   // No account IDs, names, e-mails, tokens or other player details in the response.
+   const rows=await env.DB.prepare("SELECT id, CAST(json_extract(state_json,'$.comic.state.career.score') AS INTEGER) AS score FROM players WHERE json_valid(state_json) AND json_extract(state_json,'$.comic.state.career.extras.ranking')=1 ORDER BY score DESC, id LIMIT 25").all();
+   return json({rows:await Promise.all(rows.results.map(async r=>({alias:'Einsatzheld-'+(await hash(r.id)).slice(0,8).toUpperCase(),score:r.score})))});
+  }
   if(p==='/api/session')return json({...session(player,edition),authMode:player.authMode,emailLinked:await emailLinked(env,player.id)});
   if(p==='/api/email-link')return await emailSetup(request,env,edition,player);
   if(p==='/api/logout'){if(player.authMode==='email')await env.DB.prepare('DELETE FROM email_sessions WHERE token_hash=?').bind(await hash(token(request).toLowerCase())).run();return json({ok:true});}

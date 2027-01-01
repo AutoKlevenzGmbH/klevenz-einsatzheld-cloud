@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
+const s=fs.readFileSync(new URL('../src/worker.js',import.meta.url),'utf8'),g=fs.readFileSync(new URL('../public/comic/game.js',import.meta.url),'utf8');
+const env=vm.createContext({plain:x=>!!x&&typeof x==='object'&&!Array.isArray(x)});
+vm.runInContext(s.slice(s.indexOf('const number='),s.indexOf('function slots(')),env);
+vm.runInContext(g.slice(g.indexOf('function normalizeExtras('),g.indexOf('let extras=')),env);
+const valid=vm.runInContext("safeState({career:{score:17,tows:10,taler:272,mainIndex:17,extras:normalizeExtras({kinds:['service','multi'],ranking:true,partyMilestones:[25]})},checkpoint:null})",env);
+assert(valid);assert.equal(JSON.parse(valid).career.extras.ranking,true);
+assert.equal(vm.runInContext("safeState({career:{score:1,tows:0,taler:10,mainIndex:1,extras:{...normalizeExtras(null),ranking:'yes'}},checkpoint:null})",env),null);
+assert(s.includes("json_extract(state_json,'$.comic.state.career.extras.ranking')=1"));assert(s.includes("alias:'Einsatzheld-'+(await hash(r.id)).slice(0,8)"));
+assert(g.includes('gain*proAudio.motor*(musicEnabled?.42:1)'));assert(g.includes('proAudio.work*.76*(musicEnabled?.35:1)'));assert(g.includes("if(key!=='18+'&&extras.ranking)"));
+console.log('PASS full extras accepted by cloud, strict opt-in, anonymous alias and quieter radio mix');
