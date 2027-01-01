@@ -11,5 +11,5 @@ assert(!roof.includes('spriteTile('));assert(depot.includes('roofBuilding(g,x-82
 assert(truck.includes('g.rotate(a)'));assert(truck.includes('platformBrand(g,type,false,L,H,mark)'));
 assert(truck.includes("if(loaded&&type!=='heavy'&&type!=='service')drawCar"));
 assert(s.includes('function drawHeavyTow'));assert(s.includes('SEITENANSICHT · HUBBRILLE'));
-assert(s.includes("version:'2.0.29'"));
+assert(s.includes("version:'2.1.0'"));
 console.log('PASS orthographic drive art, roof-only buildings, original platform badge, recovery side view and heavy articulation retained.');

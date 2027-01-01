@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const s=fs.readFileSync(new URL('../public/comic/game.js',import.meta.url),'utf8');
 const range=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+a.length));
 const c=vm.createContext({builtRegions:[],little:false,isLittle:()=>false,hasEmergency:j=>['crash','ditch','truck'].includes(j?.scene),bossSpecialJob:()=>null,repairPickupJob:()=>null,vehicleOpeningJob:()=>null,mainIndex:0,score:0});
-vm.runInContext(range('const W=','const fleet=')+range('const fleet=','function cleanPlayerName')+range('const jobs=','const sideJobs=')+range('function routeFrom','function drawEmergencyCar')+range('function pointOpen','function bossSpecialJob')+range('function routeLength','function drawRegionLocks')+range('function generateEndlessJob','const workshopTasks='),c);
+vm.runInContext(range('const customerModels=','function drawCar(')+range('const W=','const fleet=')+range('const fleet=','function cleanPlayerName')+range('const jobs=','const sideJobs=')+range('function routeFrom','function drawEmergencyCar')+range('function pointOpen','function bossSpecialJob')+range('function routeLength','function drawRegionLocks')+range('function generateEndlessJob','const workshopTasks='),c);
 for(const regions of [[],['south'],['south','east','hock','heid']]){
  c.builtRegions=regions;
  for(let i=0;i<100;i++){

@@ -90,11 +90,11 @@ run("job.weather='night';stage='drive';drawWeather(c,1000);job.weather='day';dra
 console.log('PASS quick pickup, unchanged full unload, exceptions, readable quiz and blank hint guards, winter and day render');
 // Update 2.0.28: Apple touch devices get subtle landscape-only exposure correction.
 run("window.navigator.userAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';window.navigator.maxTouchPoints=5");
-assert.equal(run("landscapeExposure('day')"),.17);assert.equal(run("landscapeExposure('snow')"),.20);assert.equal(run("landscapeExposure('night')"),0);
+assert.equal(run("landscapeExposure('day')"),.45);assert.equal(run("landscapeExposure('snow')"),.49);assert.equal(run("landscapeExposure('night')"),0);
 run("window.navigator.userAgent='Mozilla Android';window.navigator.platform='Linux';window.navigator.maxTouchPoints=5");
 assert.equal(run("landscapeExposure('day')"),0);assert.equal(run("landscapeExposure('snow')"),0);
 run("window.navigator.userAgent='Macintosh';window.navigator.platform='MacIntel';window.navigator.maxTouchPoints=5");
-assert.equal(run("landscapeExposure('day')"),.17);
+assert.equal(run("landscapeExposure('day')"),.45);
 const baseIndex=src.indexOf('correctLandscapeExposure(c,job.weather)'),carIndex=src.indexOf('renderTraffic(c,trafficClock)',baseIndex),heroIndex=src.indexOf('drawPlayerVehicle(c,player.x',baseIndex);
 assert(baseIndex>0&&carIndex>baseIndex&&heroIndex>carIndex);
 console.log('PASS Apple-only map exposure, unmodified night and other platforms, before traffic and player');
@@ -118,3 +118,48 @@ for(const node of ['wiesloch','malsch','rot','kronau','bruchsal','hambruecken'])
  assert(run('(()=>{const t=target();return roadClearance(t.x,t.y)>40&&roadClearance(t.carX,t.carY)>55&&roadClearance(...t.approach)<3&&nodeOpen(t.id)})()'),node);
 }
 console.log('PASS customer parking in initial map without region unlocks');
+
+// Update 2.1.0: device-local adjustable map brightness, night and untouched platforms preserved.
+run("window.navigator.userAgent='iPhone';window.navigator.platform='iPhone';setLandscapeBrightness(null);stage='drive';help()");
+assert.equal(run('landscapeBrightness()'),55);assert(get('modal').html.includes('id="landscapeBrightness"'));assert(get('modal').html.includes('min="25" max="100"'));
+get('landscapeBrightness').oninput({target:{value:'35'}});assert.equal(run('landscapeBrightness()'),35);assert.equal(run("landscapeExposure('day')"),.65);assert.equal(run("localStorage.getItem(LANDSCAPE_BRIGHTNESS_KEY)"),'35');assert.equal(get('landscapeBrightnessValue').textContent,'35 %');
+assert.equal(run("landscapeExposure('night')"),0);
+get('landscapeBrightnessReset').onclick();assert.equal(run('landscapeBrightness()'),55);assert.equal(run("localStorage.getItem(LANDSCAPE_BRIGHTNESS_KEY)"),null);
+run("window.navigator.userAgent='Android';window.navigator.platform='Linux';setLandscapeBrightness(null)");assert.equal(run('landscapeBrightness()'),100);assert.equal(run("landscapeExposure('day')"),0);
+run("setLandscapeBrightness(1)");assert.equal(run('landscapeBrightness()'),25);run("setLandscapeBrightness(130)");assert.equal(run('landscapeBrightness()'),100);
+console.log('PASS stronger Apple exposure, slider controls, storage, reset, clamp and other devices');
+// Update 2.1.0: displayed selection survives repeated assignment.
+run("ageBand='18+';character=7;score=12;mainIndex=12;job={...jobs[0],type:'flatbed'};stage='vehicle';selected=null;truck=null;vehicleChoice()");
+const cardA=get('test-flatbed'),cardB=get('test-crane');cardA.dataset.v='flatbed';cardB.dataset.v='crane';const before=query=>query==='[data-v]'?[cardA,cardB]:[];
+doc.querySelectorAll=before;run('vehicleChoice()');get('dispatch').disabled=true;cardA.onclick();assert.equal(run('selected'),'flatbed');assert.equal(get('dispatch').disabled,false);assert.equal(get('vehicleSelectionStatus').textContent,'Ausgewählt: '+run("fleet.find(f=>f.id==='flatbed').name"));
+run("stage='vehicle';mainIndex++;job={...jobs[0],type:'flatbed'};selected=null;truck=null;vehicleChoice()");
+get('dispatch').disabled=true;cardA.onclick();assert.equal(run('selected'),'flatbed');assert.equal(cardA.disabled,false);assert.equal(get('dispatch').disabled,false);get('dispatch').onclick();assert.equal(run('stage'),'drive');assert.equal(run('truck.id'),'flatbed');
+doc.querySelectorAll=()=>[];
+run("score=8;tows=5;taler=500;builtRegions=[];bought=[]");assert(run("buildProgress().find(x=>x.id==='region:south').near"));assert(run("progressNoticeMarkup().includes('Noch 2 Einsätze')"));assert(run("progressNoticeMarkup().includes('buildNoticePreview')"));
+run("score=10;tows=15;taler=500;showBuildMenu('game','upgrade:workshop')");assert(get('modal').html.includes('Jetzt ausbauen · 420 KT'));get('buildExecute').onclick();assert(run("bought.includes('workshop')"));assert.equal(run('taler'),80);get('buildExecute').onclick();assert.equal(run('taler'),80);
+run("showBuildMenu('game','region:south')");assert(get('modal').html.includes('Stützpunkt bauen'));get('buildExecute').onclick();assert.equal(run('construction.r.id'),'south');run("construction.elapsed=5800;tickConstruction(performance.now())");get('constructionContinue').onclick();assert(run("builtRegions.includes('south')"));assert(get('modal').html.includes('STÜTZPUNKTERÖFFNUNG'));get('openingContinue').onclick();assert(get('modal').html.includes('Bau & Freischaltungen'));
+assert.equal(run("new Set(Array.from({length:6},(_,i)=>ensureCustomerVehicle({type:'flatbed'},i).carModel)).size"),6);
+assert.equal(run("ensureCustomerVehicle({type:'flatbed',carModel:'suv'},3).carModel"),'suv');assert(run("alternateCustomerModel('suv')!=='suv'"));
+console.log('PASS repeated vehicle choice, next goal, construction purchase once, region build, six distinct car classes and stable identity');
+// Update 2.1.0: all enterprise additions, persisted rewards and age-specific coding.
+run("ageBand='18+';score=180;tows=150;mainIndex=180;builtRegions=['south','east','hock','heid'];extras=normalizeExtras(null);bought=[];taler=2000");
+const cases=run("Array.from({length:230},(_,i)=>enterpriseMission(23+i)).filter(Boolean)");
+for(const k of ['special','loyal','rental','team'])assert(cases.some(j=>j.enterprise===k));
+for(const k of ['sport','oldtimer','electric'])assert(cases.some(j=>j.carModel===k));
+assert(cases.some(j=>j.special==='Wohnmobilbergung'&&j.type==='heavy'));assert(cases.filter(j=>j.rentalDelivery).every(j=>j.drop&&j.drop!==j.node));
+assert.equal(run("customerModels.length"),9);
+run("extras=normalizeExtras(null);job={loyalCustomer:0};recordEnterprise(job,true)");assert.equal(run("extras.customers[0]"),1);assert.equal(run("recordEnterprise(job,true)"),90);
+run("job={rentalDelivery:true};recordEnterprise(job,true)");assert.equal(run('extras.rentalCount'),1);
+run("score=250;maybeEnterpriseAward(()=>{})");assert(get('modal').html.includes('Silberner Einsatzpokal'));assert(run("bought.includes('medal:100')&&bought.includes('medal:250')"));const bank=run('taler');assert(!run('maybeEnterpriseAward(()=>{})'));assert.equal(run('taler'),bank);
+run("ageBand='u6';mainIndex=100;codingTraining('game')");assert(get('modal').html.includes('Gut zu wissen!'));get('codingGood').onclick();get('codingGood').onclick();get('codingGood').onclick();assert.equal(run('extras.codingCount'),1);assert(get('modal').html.includes('150 KT'));
+const afterCoding=run('taler');run("codingTraining('game')");get('codingGood').onclick();get('codingGood').onclick();get('codingGood').onclick();assert.equal(run('taler'),afterCoding);
+run("ageBand='18+';enterpriseCareer('game')");assert(get('modal').html.includes('Stammkunden'));assert(get('modal').html.includes('Diamant-Einsatzpokal'));
+run("job={...enterpriseMission(45),special:'Wohnmobilbergung',type:'heavy',color:'#b8ced1',home:'s'};truck=fleet.find(f=>f.id==='heavy');stage='recover';drawRecoveryScene(.65)");
+run("job={...jobs[0],carModel:'sport',type:'wheel',home:'k'};truck=fleet.find(f=>f.id==='wheel');stage='recover';drawRecoveryScene(.5)");
+console.log('PASS enterprise special missions, returning customers, rental delivery, one-time awards, age-appropriate coding, camper/wheel live artwork');
+run("ageBand='18+';score=300;tows=300;builtRegions=['south','east','hock','heid'];dkAnnounced=['k','s'];bought=['workshop'];extras=normalizeExtras(null)");
+const integrated=run("Array.from({length:300},(_,i)=>{mainIndex=i+12;return selectMainJob()})");
+for(const k of ['special','loyal','rental','team'])assert(integrated.some(j=>j.enterprise===k),k);
+for(const k of ['sport','oldtimer','electric'])assert(integrated.some(j=>j.carModel===k),k);
+assert(integrated.some(j=>j.special==='Wohnmobilbergung'));
+console.log('PASS enterprise missions reachable through normal integrated campaign selection');

@@ -1,3 +1,9 @@
+Update 2.1.0 – Großes PRO-Unternehmensupdate: animierter vierstufiger Stützpunktbau mit Eröffnungsfeier und Team, neun eigenständige Pkw-Formen, Wohnmobil, Überraschungsaufträge, Team-Großeinsätze, Mietwagenübergabe, wiederkehrende Kunden, DK-Coding-Spieltraining, Betriebsausbau sowie Einsatzpokale für 100/250/500/1000 Einsätze. Achterzug: zwei wechselnde fiktive Touren im Elsass. Bestehende Spielstände, Classic, Radio und Cloudflare D1 bleiben erhalten. Keine D1-Migration.
+
+Update 2.0.31 – PRO: Bau & Freischaltungen mit Comic-Vorschau, Fortschrittsanzeige und fehlenden Einsätzen/KT; sechs generische Pkw-Klassen, konstante Fahrzeugform bei Bergung und Transport; wiederholte Fahrzeugwahl korrigiert. Classic, bestehende Datenbank, Spielstände und iPhone-Helligkeit unverändert.
+
+Update 2.0.30 – PRO: iPhone/iPad-Karte standardmäßig 55 % Helligkeit, lokal einstellbar von 25 bis 100 % über das Fragezeichen (Pause/Hilfe). Fahrzeuge, HUD und Nacht bleiben unverändert. Alle bisherigen Werkstattparkplätze bleiben erhalten.
+
 Update 2.0.29 – PRO: Vereinbarte DK-Coding- und Werkstattabholungen auf Kundenparkplätzen, inklusive Zufahrt, Ladezone, Navigation und Auftragsvorschau. Echte Pannen und Unfälle bleiben unverändert.
 
 Update 2.0.28 – PRO: iPhone/iPad-Landschaftskorrektur für Tag und Winter, Nacht unverändert. Fahrzeuge, HUD, Menüs und andere Geräte bleiben unverändert.
