@@ -1,0 +1,14 @@
+# Auto Klevenz PRO: verbindliche Grafikvorgaben
+- Fahrkamera immer exakt 90° senkrecht von oben; freigestellte Fahrzeuge ohne rechteckige Hintergründe.
+- Jede Auf- und Abladesimulation als sichtbare, durchgehend animierte Extreme-Comic-Szene mit plastischer Tiefenwirkung, große Seitenansicht plus Draufsicht. Kein Rückfall auf vereinfachte Fahrzeug-Platzhalter.
+- Ausgewählten Comic-Fahrer als gut sichtbare Ganzkörperfigur im Einsatz und im zweiten Ansichtsbereich, Gesicht und Kleidung des ausgewählten Fahrers. Auto-Klevenz- und DK-Coding-Logo beibehalten.
+- Kronau gelb, St. Leon-Rot silber mit roten Akzenten, Legende gold. Original-Logos, realistische Fahrzeugproportionen, Räder drehen beim Rollen, Hydraulik, niedrige Plattform und Hubbrillenachsen korrekt.
+- Kein Update darf bestehende bestätigte Funktionen entfernen; bei neuen Gebäuden Straßenflächen frei halten.
+- Vor Freigabe: alle Fahrzeugtypen beider Standorte mit mehreren Animationsphasen auf tatsächlichen gerenderten Bildern prüfen. Bestehende Kamera-, Geometrie-, Konto-, Audio-, Bau- und Speichertests ausführen.
+
+## 2.2.0 – zusätzlicher Abnahmestandard
+- Bildillustration wird als solche gekennzeichnet und hat drei Phasen; die tatsächliche Bergungsgeometrie läuft parallel. Wechsel in große kontinuierliche Live-Ansicht ohne Neustart. Beim Abladen am eigenen Hof, nachts oder bei Schnee wird zunächst die tatsächliche Live-Szene angezeigt.
+- Seitenansicht darf nicht mit der Kartenkamera gekoppelt sein. Bei Pkw/Schwerlast ist der Mittelpunkt der Vorderachse ab Aufnahme identisch mit dem Hubbrillen-Pivot, inklusive Drehung um die Hinterachse. Kundenfahrzeug und Transportfahrzeug in plausibler Größe.
+- 90 gerenderte Canvas-Phasen (fünf Fahrzeugarten, drei Farben, Aufladen/Abladen, jeweils drei Zeitpunkte). Weitere 40 gerenderte Vergleichsbilder beider Ansichtsmodi.
+- Die Comic-Bilder sind exemplarische Illustrationen; tatsächlicher Fahrzeugtyp, Bewegung, Wetter und Betriebshof werden in Live-Simulation angezeigt.
+- 27 automatisierte Tests einschließlich mehr als 300 numerischer Vorderachs-/Hubbrillen-Stützpunkte; Prüfung der vorhandenen Bauplatzregeln, Konten, Musik, Wetter, Alterslogik, Kamera, Fahrzeugmodelle und Speichermigration. Physischer iPhone-/Safari-Test und Live-Cloudflare-Deploy müssen noch vor Ort erfolgen.
