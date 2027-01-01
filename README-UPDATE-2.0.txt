@@ -1,3 +1,5 @@
+Update 2.0.27 – PRO: Werkstatt-Schnellverladung, normale Übergabe, sichtbare Quizkarten, Audio-Wiederaufnahme, Schnee auf Dächern und klare Tagesansicht. Klassik und bestehende Spielstände bleiben kompatibel.
+
 2.0.26 – PRO: Radio-Hinweis mit großem Verstanden-Button; kein automatisches Ausblenden, nach Menü und Drehung erneut sichtbar bis ausdrücklich bestätigt. Keine D1-Migration.
 
 2.0.25 – PRO: dezente instrumentale Hintergrundmusik bei Radio aus; Radio an schaltet diese sofort aus. Eigener Regler, Hauptton, Funk/Genuschel und Motor-/Arbeitsgeräusche bleiben getrennt. Keine D1-Migration.

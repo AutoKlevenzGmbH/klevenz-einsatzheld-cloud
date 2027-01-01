@@ -79,3 +79,12 @@ run("mainIndex++;maybeCollection(()=>{})");assert(get('modal').html.includes('Ab
 run("mainIndex=6;score=6;job=selectMainJob()");assert(run('job.opening'));assert.equal(run('job.type'),'service');
 run("returningGameMenu()");assert(get('modal').html.includes('Das erwartet dich im Spiel'));assert(get('modal').html.includes('Geheime Legende'));assert(get('modal').html.includes('DK-Coding Kronau'));assert(get('modal').html.includes('Buchhaltung'));assert(get('modal').html.includes('id="newGame"'));
 console.log('PASS early workshop transport, named mechanic handoff, animated tire/battery service and final collection, varied opening and start progression overview');
+// Update 2.0.27: workshop pickup is a one-button short animation, not an accident shortcut.
+run("ageBand='18+';job=panneWorkshopJob(5,'tyre');truck=fleet.find(f=>f.id==='flatbed');sceneModal()");assert(run('isWorkshopPickup()'));assert(get('modal').html.includes('Schnellmodus'));assert(get('modal').html.includes('>Aufladen</button>'));get('recover').onclick();assert.equal(run('stage'),'recover');assert.equal(run('loadTime'),2400);
+run("stage='unload';beginLoad('Animierte Fahrzeugübergabe',9000)");assert(run('loadTime')>=9000);
+run("job={...panneWorkshopJob(5,'tyre'),scene:'crash'}");assert(!run('isWorkshopPickup()'));
+run("job={...panneWorkshopJob(5,'tyre'),returnOrderId:'test'}");assert(!run('isWorkshopPickup()'));
+run("job={...jobs[6],type:'service'};truck=fleet.find(f=>f.id==='service');mainIndex=2;adventureScene()");assert(get('modal').html.includes('Freigabe erteilt'));assert(get('modal').html.includes('miniAnswerCard'));assert(get('modal').html.includes('id="miniStatus" aria-live="polite" hidden'));
+run("showCompactMessage('')");assert(get('compactMessage').hidden);run("showCompactMessage('Hallo')");assert(!get('compactMessage').hidden);
+run("job.weather='night';stage='drive';drawWeather(c,1000);job.weather='day';drawWeather(c,1001);job.weather='snow';drawSnowWorld(c);drawWeather(c,1002)");
+console.log('PASS quick pickup, unchanged full unload, exceptions, readable quiz and blank hint guards, winter and day render');

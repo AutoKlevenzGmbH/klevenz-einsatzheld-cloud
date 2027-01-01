@@ -60,6 +60,11 @@ const run=x=>vm.runInContext(x,env);
  run("proAudio.background=.55;syncBackground(true)");await new Promise(r=>setImmediate(r));assert(!run('backgroundPlayer.paused'));
  run("toggleMusic()");await new Promise(r=>setImmediate(r));assert(run('backgroundPlayer.paused'));assert(!run('radioPlayer.paused'));
  run("toggleMusic()");await new Promise(r=>setImmediate(r));assert(!run('backgroundPlayer.paused'));
+ run("toggleMusic()");await new Promise(r=>setImmediate(r));
+ run("radioPlayer.currentTime=47;musicContext={state:'interrupted',resume(){this.state='running';return Promise.resolve()}};document.hidden=true;suspendAudioForWake()");assert(run('radioPlayer.paused'));
+ run("document.hidden=false;resumeAudioAfterWake(false)");await new Promise(r=>setImmediate(r));assert.equal(run('musicContext.state'),'running');assert.equal(run('radioPlayer.currentTime'),47);assert(!run('radioPlayer.paused'));assert(run('backgroundPlayer.paused'));
+ run("musicContext.state='interrupted';resumeAudioAfterWake(true)");assert.equal(run('musicContext.state'),'running');assert(!run('audioWakePending'));
+ run("musicContext=null;toggleMusic()");await new Promise(r=>setImmediate(r));run("backgroundPlayer.currentTime=12;document.hidden=true;suspendAudioForWake();document.hidden=false;resumeAudioAfterWake(false)");await new Promise(r=>setImmediate(r));assert.equal(run('backgroundPlayer.currentTime'),12);assert(run('radioPlayer.paused'));assert(!run('backgroundPlayer.paused'));
  run("setMasterSound(false)");assert(run('radioPlayer.paused'));assert(run('backgroundPlayer.paused'));
  
  run("masterSoundEnabled=true;engineSoundEnabled=true;splashClosing=false;$('splash').hidden=false;startIntroIgnition({})");await new Promise(r=>setImmediate(r));
