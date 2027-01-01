@@ -13,7 +13,7 @@ test('Large comic default and correct loading / depot illustration for both loca
   assert.ok(existsSync(new URL('../public/extreme/'+key+'.webp',import.meta.url)),key);assert.ok(sw.includes(key+'.webp'));assets[key]={complete:true,naturalWidth:1200,key};
  }
  const ctx=vm.createContext({extremeArt:assets,stage:'recover',chars:[{}, {legend:true}],character:0,job:{home:'k'},isSilverBase:x=>x==='s'});
- vm.runInContext(piece('function recoveryIllustration(', 'function recoveryPresentation('),ctx);
+ vm.runInContext(piece('function recoveryIllustration(', '// The illustrated phases'),ctx);
  for(const type of ['flatbed','crane','heavy','wheel'])for(const stage of ['recover','unload'])for(const base of ['k','s']){
   ctx.stage=stage;ctx.job.home=base;const expected=(type==='wheel'?'recovery-wheel':'recovery-cinema-'+type)+(stage==='unload'?'-yard':'');
   const r=ctx.recoveryIllustration(type,.1);assert.equal(r.art.key,expected);assert.equal(r.row,base==='s'?1:0);assert.equal(r.phase,stage==='unload'?2:0);

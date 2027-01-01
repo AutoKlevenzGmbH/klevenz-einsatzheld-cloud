@@ -13,3 +13,12 @@ Nur Comic-PRO: Auf- und Abladevorschau standardmäßig groß, mit separater Live
 
 ### 2.2.3
 Nur Comic-PRO: iPhone-Audiowiederaufnahme nach Sperrbildschirm, begrenzte automatische Wiederholungen und bei Bedarf sichtbarer Ton-fortsetzen-Button. Radio/Titelposition und alle Einstellungen bleiben erhalten; keine Änderung an Spielfortschritt oder Spielgrafik.
+
+### 2.2.4 – Bergungs-Korrektur
+Grundlage: 2.2.3. Kamera 90 Grad unverändert. Comic und Live zeigen dieselbe tatsächlich animierte Fahrzeugkombination, statt einer separaten Beispielillustration. Plateau-Radkontakt, Rückfahrsequenz und Fahrzeughalterungen überarbeitet; Fahrtgeschwindigkeit im PRO-Modus +10% außer unter 6.
+
+### 2.2.5 – Große individuelle Comic-Szenen
+Grundlage 2.2.4; das Layout aus 2.2.3 mit illustrierten Phasen links und laufender Live-Bergung rechts. Kundenfahrzeug aus demselben Auftragsmodell wie in der Live-Ansicht. Andere Funktionen unverändert.
+
+### 2.2.6 – Zwei Radiosender
+Klevenz FM PRO ist bei jedem Spielstart vorausgewählt und ausgeschaltet. Kropu Balkan FM enthält die drei vom Betreiber gelieferten MP3-Dateien. Alle sieben Titel bleiben einzeln herunterladbar. Die Playlist bleibt beim Senderwechsel getrennt, und der Radioknopf ist in der Bergung erreichbar.

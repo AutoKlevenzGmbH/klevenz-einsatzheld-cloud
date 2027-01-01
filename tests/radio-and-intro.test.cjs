@@ -30,7 +30,7 @@ const run=x=>vm.runInContext(x,env);
  assert(markup.includes('Auch bei Einsatzhelden darf Musik nicht fehlen!'));
  run("portraitBlocked=false;rotationPaused=false;rotationExit=false;document.hidden=false;$('splash').hidden=true;stage='drive';paused=false;masterSoundEnabled=true;musicEnabled=true;activateMusic()");
  await new Promise(r=>setImmediate(r));
- assert.equal(run('radioTracks.length'),4);
+ assert.equal(run('radioTracks.length'),7);assert.equal(run('radioStation'), 'klevenz');
  assert.equal(run('radioPlayer.paused'),false);
  assert.equal(run('radioPlayer.src'),'/audio/radio/track-1.mp3');
  run('radioNext(1)');await new Promise(r=>setImmediate(r));assert.equal(run('radioIndex'),1);
@@ -65,6 +65,15 @@ const run=x=>vm.runInContext(x,env);
  run("document.hidden=false;resumeAudioAfterWake(false)");await new Promise(r=>setImmediate(r));assert.equal(run('musicContext.state'),'running');assert.equal(run('radioPlayer.currentTime'),47);assert(!run('radioPlayer.paused'));assert(run('backgroundPlayer.paused'));
  run("musicContext.state='interrupted';resumeAudioAfterWake(true)");assert.equal(run('musicContext.state'),'running');assert(!run('audioWakePending'));
  run("musicContext=null;toggleMusic()");await new Promise(r=>setImmediate(r));run("backgroundPlayer.currentTime=12;document.hidden=true;suspendAudioForWake();document.hidden=false;resumeAudioAfterWake(false)");await new Promise(r=>setImmediate(r));assert.equal(run('backgroundPlayer.currentTime'),12);assert(run('radioPlayer.paused'));assert(!run('backgroundPlayer.paused'));
+ // Switch in both directions, keep shuffle/next/repeat within the chosen station.
+ run("masterSoundEnabled=true;document.hidden=false;stage='recover';musicEnabled=true;activateMusic(true);selectRadioStation('balkan')");
+ await new Promise(r=>setImmediate(r));assert.equal(run('radioStation'),'balkan');assert.equal(run('radioIndex'),4);assert.equal(run('radioPlayer.src'),'/audio/radio/balkan-1.mp3');assert(!run('radioPlayer.paused'));
+ run("radioShuffle=false;radioNext(1);radioNext(1);radioNext(1)");await new Promise(r=>setImmediate(r));assert.equal(run('radioIndex'),4);assert.equal(run('radioPlayer.src'),'/audio/radio/balkan-1.mp3');
+ run("radioHistory=[];radioNext(-1)");assert.equal(run('radioIndex'),6);
+ for(let i=0;i<8;i++){run('radioShuffle=true;radioNext(1)');assert(run('radioIndex>=4&&radioIndex<=6'));}
+ run("stage='unload';selectRadioStation('klevenz')");await new Promise(r=>setImmediate(r));assert.equal(run('radioIndex'),0);assert(!run('radioPlayer.paused'));
+ run("selectRadioStation('balkan');resetRadioAtGameStart()");assert.equal(run('radioStation'),'klevenz');assert.equal(run('radioIndex'),0);assert(!run('musicEnabled'));assert(run('radioPlayer.paused'));
+ assert.equal(storage.getItem('ak-comic-radio-two-stations-ack'),'1');
  run("setMasterSound(false)");assert(run('radioPlayer.paused'));assert(run('backgroundPlayer.paused'));
  
  run("masterSoundEnabled=true;engineSoundEnabled=true;splashClosing=false;$('splash').hidden=false;startIntroIgnition({})");await new Promise(r=>setImmediate(r));
@@ -74,5 +83,5 @@ const run=x=>vm.runInContext(x,env);
  const path=require('path');for(let i=1;i<=4;i++)assert(fs.statSync(path.join(__dirname,'../public/audio/radio/track-'+i+'.mp3')).size>100000);
  assert(fs.statSync(path.join(__dirname,'../public/audio/truck-ignition.mp3')).size>10000);
  assert(markup.includes('splashAudioHint'));assert(markup.includes('id="radioToggle"'));assert(markup.includes('id="soundToggle"'));
- console.log('PASS four tracks, radio controls, continuous recovery/unload, adaptive volume, master mute, ignition, startup audio guide');
+ console.log('PASS seven tracks, separated radio stations, radio controls, continuous recovery/unload, adaptive volume, master mute, ignition, startup audio guide');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -2,7 +2,7 @@ function previewAsset(path){return (window.AK_PREVIEW_ASSETS||{})[path]||path;}
 
 'use strict';
 // Bump the version and adjust the short release note for each new build.
-const GAME_RELEASE={version:'2.2.3',note:'iPhone: Ton und Radio nach dem Entsperren wieder aufnehmen; bei Bedarf Ton fortsetzen.'};
+const GAME_RELEASE={version:'2.2.6',note:'Neu: Klevenz FM PRO und Kropu Balkan FM – Sender wechseln und sieben Songs herunterladen.'};
 const GAME_VERSION_KEY='ak-comic-pro-last-played-version';
 function compareGameVersions(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d);}return 0;}
 function detectGameUpdate(){try{
@@ -256,6 +256,8 @@ function trafficIndex(color){
 // Original orthographic comic artwork, isolated sprites. Geometry remains in world units.
 const extremeArt={};
 for(const name of ['crane-boom','crane-jib','crane-base','crane-foot','door-original','crane-yellow','crane-silver','crane-gold','courtyard','round-garden','garage','solar','pickup-yellow','pickup-silver','car-dark','car-red','car-blue','car-white','flat-yellow','flat-silver','flat-gold','crane-atlas','roof-red','roof-brown','roof-gray','roof-industrial','tree-one','tree-two','garden','hedge','recovery-cinema-flatbed','recovery-cinema-flatbed-yard','recovery-cinema-crane','recovery-cinema-crane-yard','recovery-cinema-heavy','recovery-cinema-heavy-yard','recovery-background','recovery-chassis-atlas','recovery-wheel','recovery-wheel-yard','carrier-side-yellow','carrier-side-silver','side-car-white','side-car-blue','side-car-red','side-car-dark','carrier-top-trailer','carrier-top-truck','chassis-yellow','chassis-silver','lorry-side','heavy-top-yellow','heavy-top-silver','lorry-top','service-top-yellow','service-top-silver','camper-top','model-compact-top','model-compact-side','model-sedan-top','model-sedan-side','model-estate-top','model-estate-side','model-suv-top','model-suv-side','model-coupe-top','model-coupe-side','model-van-top','model-van-side','model-oldtimer-top','model-oldtimer-side','model-sport-top','model-sport-side','model-electric-top','model-electric-side','build-workshop','build-hall','build-rental','build-yard','build-bays','build-wash','build-excavator','build-camper','build-camper-side']){
+ // Superseded fixed-car panels remain in the archive, but need not consume decoded image memory.
+ if(name.startsWith('recovery-cinema-')||name==='recovery-wheel'||name==='recovery-wheel-yard')continue;
  const img=new Image();extremeArt[name]=img;img.src=previewAsset('/extreme/'+name+'.webp');
 }
 function extremeSprite(g,id,x,y,w,h){const img=extremeArt[id];if(!img?.complete||!img.naturalWidth)return false;g.drawImage(img,x,y,w,h);return true;}
@@ -1038,7 +1040,7 @@ function bossSay(message){showCompactMessage('Chef: '+message);bossMessages.unsh
 function orientedOverlap(ax,ay,aa,al,aw,bx,by,ba,bl,bw){if(Math.hypot(ax-bx,ay-by)>al+bl+aw+bw)return false;const au=[Math.cos(aa),Math.sin(aa)],av=[-au[1],au[0]],bu=[Math.cos(ba),Math.sin(ba)],bv=[-bu[1],bu[0]],d=[bx-ax,by-ay];let dot=(v,w)=>v[0]*w[0]+v[1]*w[1];for(let axis of [au,av,bu,bv]){let ra=al*Math.abs(dot(au,axis))+aw*Math.abs(dot(av,axis)),rb=bl*Math.abs(dot(bu,axis))+bw*Math.abs(dot(bv,axis));if(Math.abs(dot(d,axis))>ra+rb)return false;}return true;}
 function proDrive(dt,time){impactCooldown=Math.max(0,impactCooldown-dt);redCooldown=Math.max(0,redCooldown-dt);
  let ri=roadInfo(player.x,player.y),isRoad=ri.clearance<=3,limit=ri.limit,acc=(keys.ArrowUp||keys.w||touch.up?1:0),brake=(keys.ArrowDown||keys.s||touch.down?1:0),steer=(keys.ArrowRight||keys.d||touch.right?1:0)-(keys.ArrowLeft||keys.a||touch.left?1:0);
- let speedCap=truck.speed*(isLittle()?.48:.78)*(stage==='return'?(['heavy','carrier'].includes(truck.id)?.68:.76):1)*(isRoad?1:.52)*(bought.includes('motor')?1.08:1)*(isLittle()?1:job?.weather==='snow'?.8:['rain','storm','fog'].includes(job?.weather)?.9:1);
+ let speedCap=truck.speed*(isLittle()?.48:.858)*(stage==='return'?(['heavy','carrier'].includes(truck.id)?.68:.76):1)*(isRoad?1:.52)*(bought.includes('motor')?1.08:1)*(isLittle()?1:job?.weather==='snow'?.8:['rain','storm','fog'].includes(job?.weather)?.9:1);
  const joystick=touch.joy,manual=acc||brake||steer;
  if(manual)touch.joySettling=false;
  if(joystick&&joystick.mag>.12&&!manual){
@@ -1127,19 +1129,89 @@ function recoveryIllustration(type,q){
  const tq=stage==='unload'?1-q:q,phase=tq<.36?0:tq<.78?1:2;
  return {art,phase,row:isSilverBase(job?.home)?1:0};
 }
+// The illustrated phases have empty towing equipment. The actual job vehicle
+// is composited onto its wheel contact points, never a baked-in example car.
+const matchedComicArt={};
+for(const type of ['flatbed','crane','wheel','heavy'])for(const suffix of ['','-yard']){
+ const key=type+suffix,img=new Image();matchedComicArt[key]=img;
+ img.src=previewAsset('/extreme/recovery-matched-'+key+'.webp');
+}
+const illustratedRecoveryCanvas=document.createElement('canvas');
+illustratedRecoveryCanvas.width=900;illustratedRecoveryCanvas.height=450;
+function matchedComicPhase(type,q){
+ const tq=stage==='unload'?1-q:q;
+ return tq<.42?0:tq<.78?1:2;
+}
+function matchedComicVehicle(g,type,x,ground,width,angle,roll=0){
+ if(type==='heavy'){
+  const key=job?.special==='Wohnmobilbergung'?'build-camper-side':'lorry-side',img=extremeArt[key];
+  const h=img?.naturalWidth?width*img.naturalHeight/img.naturalWidth:width*.43;
+  g.save();g.translate(x,ground);g.rotate(angle);
+  if(extremeSprite(g,key,-width/2,-h,width,h))paintedRollingWheels(g,img,-width/2,-h,width,h,[.285,.805,.83],roll);
+  else disabledLorrySide(g,0,0,0,job.color);g.restore();return;
+ }
+ const model=customerModel(job),scale=width/118;
+ // The actual model uses the same sprite and tire anchors as the live view.
+ g.save();g.translate(x,ground);g.rotate(angle);if(type==='crane')g.scale(-1,1);
+ sideCar(g,0,-13*scale,0,job.color,scale,model,true,roll);
+ g.restore();
+}
+function matchedComicFrame(type,q){
+ const g=illustratedRecoveryCanvas.getContext('2d'),unloading=stage==='unload',tq=unloading?1-q:q;
+ const phase=matchedComicPhase(type,q),silver=isSilverBase(job?.home),legend=!!chars[character]?.legend;
+ const art=matchedComicArt[type+(unloading?'-yard':'')];
+ g.clearRect(0,0,900,450);
+ // Golden edition, weather-specific work or an atlas not yet loaded: build
+ // a real illustrated keyframe with the exact same equipment and vehicle.
+ const weather=String(job?.weather||'').toLowerCase();
+ if(legend||!art?.complete||!art.naturalWidth||/snow|winter|night|nacht/.test(weather)){
+  const t=[.08,.56,.98][phase];
+  if(type==='flatbed')drawFlatbedSide(g,unloading?1-t:t,job.color);
+  else if(type==='wheel')drawWheelLiftSide(g,t,job.color);
+  else drawSideRecovery(g,t,type,job.color);
+  return illustratedRecoveryCanvas;
+ }
+ const cw=art.naturalWidth/3,ch=art.naturalHeight/2,row=silver?1:0;
+ const ratio=Math.min(900/(cw-4),450/(ch-4)),w=(cw-4)*ratio,h=(ch-4)*ratio,left=(900-w)/2,top=(450-h)/2;
+ rect(g,0,0,900,450,'#25333a');
+ g.drawImage(art,phase*cw+2,row*ch+2,cw-4,ch-4,left,top,w,h);
+ // Coordinates are normalized to the clean hand-illustrated panels;
+ // the customer is positioned on the depicted ramp, platform or wheel lift.
+ g.save();g.translate(left,top);g.scale(w/900,h/450);
+ const points=matchedComicPlacement(type,unloading,silver,phase);
+ const [x,y,carW,angle]=points;
+ matchedComicVehicle(g,type,x*900,y*450,carW*900,angle,0);
+ if(type==='crane'&&phase===1){
+  // Visible sling legs attach to the same actual vehicle model.
+  for(const sign of [-1,1]){const xx=x*900+sign*carW*900*.34;
+   line(g,[[xx-sign*12,y*450-118],[xx,y*450-4]],'#382b20',5);
+   line(g,[[xx-sign*12,y*450-118],[xx,y*450-4]],'#eec33a',2.7);}
+ }
+ const door=type==='crane'?[.13,.53]:type==='wheel'?[.75,.58]:type==='heavy'?[.91,.54]:[.92,.50];
+ doorLogo(g,silver?logoRed:logo,door[0]*900,door[1]*450,type==='flatbed'?48:45);
+ g.restore();
+ return illustratedRecoveryCanvas;
+}
+function matchedComicPlacement(type,unloading,silver,phase){
+ if(type==='flatbed'){
+  if(unloading)return [[.15,.84,.27,0],[.40,.75,.32,-.28],[.48,.67,.34,0]][phase];
+  return [[.145,.84,.28,0],[.42,.735,.34,-.29],[.46,.66,.34,0]][phase];
+ }
+ if(type==='heavy')return unloading?[[.17,.82,.34,0],[.18,.80,.34,0],[.216,.77,.34,-.18]][phase]:[[.24,.82,.40,0],[.22,.81,.38,0],[.195,.77,.38,-.16]][phase];
+ if(type==='wheel')return unloading?[[.21,.82,.28,0],[.25,.80,.31,0],[.27,.77,.31,-.14]][phase]:[[.21,.82,.28,0],[.29,.80,.31,0],[.26,.77,.31,-.14]][phase];
+ return unloading?[[.84,.85,.30,0],[.755,.67,.34,0],[.64,.70,.38,0]][phase]:[[.79,.81,.38,0],[.68,.54,.42,0],[.64,.63,.40,0]][phase];
+}
 function recoveryPresentation(g,q,type,side,top){
  const unloading=stage==='unload',legend=!!chars[character]?.legend,silver=!legend&&isSilverBase(job?.home),mark=silver?logoRed:logo,accent=legend?'#efc85e':silver?'#ff536e':'#ffce17';
- const illustration=recoveryIllustration(type,q),showComic=recoveryPresentationMode==='comic'&&!!illustration;
+ const showComic=recoveryPresentationMode==='comic';
  rect(g,0,0,900,450,'#121d24');
  tx(g,(unloading?'ABLADEN':'AUFLADEN')+' · '+(legend?'GOLDENER ALLKÖNNER':silver?'ST. LEON-ROT · SILBER / ROT':'KRONAU · GELB'),450,23,accent,20,900);
  round(g,4,43,656,329,6,'#526976');
  if(showComic){
-  const {art,phase,row}=illustration,cw=art.naturalWidth/3,ch=art.naturalHeight/2;
+  const illustrated=matchedComicFrame(type,q);
   g.save();g.beginPath();g.rect(6,45,652,325);g.clip();
-  // Small continuous camera movement on each drawn phase; no stretching of artwork.
-  const scale=Math.min(652/(cw-4),325/(ch-4))*(1+.012*Math.sin(q*Math.PI)),w=(cw-4)*scale,h=(ch-4)*scale;
-  g.drawImage(art,phase*cw+2,row*ch+2,cw-4,ch-4,332-w/2,207.5-h/2,w,h);g.restore();
-  // Original brand and actual selected driver are kept separate from the illustrated example.
+  const zoom=1+.012*Math.sin(q*Math.PI),w=652*zoom,h=326*zoom;
+  g.drawImage(illustrated,0,0,900,450,332-w/2,207.5-h/2,w,h);g.restore();
   round(g,12,48,126,37,5,'#16232ce8');platformBadge(g,mark,75,66,115,29);
   drawFullEmployee(g,605,357,146,q,q>.92);
  }else g.drawImage(side,0,0,900,450,6,45,652,325);
@@ -1325,14 +1397,14 @@ function drawRecoveryScene(q){if(truck?.id==='carrier'){drawCarrierRecovery(rg,q
  for(let i=0;i<ww;i+=45)line(g,[[i,0],[i,72]],'#9ba59a',1);
  for(let i=0;i<700;i+=4){let a=(i*67)%ww,b=82+((i*97)%295);rect(g,a,b,1.8,1,'#FFFFFF0B');}
  if(stage!=='unload'&&isScheduledWorkshopPickup(job)){for(let i=40;i<ww;i+=120)line(g,[[i,350],[i,380]],'#e1e3d2',3);round(g,14,12,43,43,5,'#246b9a');tx(g,'P',35,35,'#fff',27,900);}else for(let i=40;i<ww;i+=88)rect(g,i,352,44,3,'#d6d3bf');
- if(stage==='unload'){round(g,40,104,235,240,8,'#606d71');g.strokeStyle='#e7e4c9';g.lineWidth=3;g.setLineDash([12,8]);g.strokeRect(48,112,219,224);g.setLineDash([]);tx(g,'ABSTELLFLÄCHE',157,130,'#e1e3d2',13,850);tx(g,'AUTO KLEVENZ · BETRIEBSHOF',ww/2,36,'#283942',19,900);}
+ if(stage==='unload'){const bay=type==='flatbed'?{x:340,y:172,w:129,h:136}:{x:40,y:104,w:235,h:240};round(g,bay.x,bay.y,bay.w,bay.h,8,'#606d71');g.strokeStyle='#e7e4c9';g.lineWidth=3;g.setLineDash([12,8]);g.strokeRect(bay.x+5,bay.y+5,bay.w-10,bay.h-10);g.setLineDash([]);tx(g,'ABSTELLFLÄCHE',bay.x+bay.w/2,bay.y+17,'#e1e3d2',11,850);tx(g,'AUTO KLEVENZ · BETRIEBSHOF',ww/2,36,'#283942',19,900);}
  else tx(g,job.rentalDelivery?'MIETWAGEN · BEREITSTELLUNG':isScheduledWorkshopPickup(job)?'KUNDENPARKPLATZ · ABHOLUNG':'ABGESICHERTER EINSATZBEREICH',ww/2,36,'#293b43',18,850);
  for(let [px,py] of [[45,91],[853,91],[45,367],[853,367]]){circle(g,px+2,py+3,10,'#27353e65');circle(g,px,py,8,'#ef8d28');circle(g,px,py,4,'#fff1c7');}
  // Transport vehicle remains stationary; the disabled vehicle is animated between ground and bed.
  if(!['crane','wheel','heavy'].includes(type))drawTruck(g,x,y,0,type,false,color,scale,job?.home,!!chars[character]?.legend);
  if(type==='flatbed'){
  const pose=flatbedGeometry(q,stage==='unload'),legend=!!chars[character]?.legend,silver=!legend&&isSilverBase(job?.home),accent=legend?'#dca927':silver?'#e92448':'#ffce17',mark=silver?logoRed:logo;
- const rear=x-125,head=x+42,shift=pose.deploy*52,bedLeft=rear-shift,bedW=head-rear,bedH=74;
+ const rear=x-125,head=x+42,shift=pose.deploy*80*167/405,bedLeft=rear-shift,bedW=head-rear,bedH=74;
  // Reveal the chassis under the deck and slide the actual illustrated deck backwards.
  if(pose.deploy>.001){
   round(g,rear,y-bedH/2,bedW,bedH,5,'#34434a');for(const off of [-20,20])line(g,[[rear+4,y+off],[head,y+off]],'#9baab0',7);
@@ -1344,7 +1416,7 @@ function drawRecoveryScene(q){if(truck?.id==='carrier'){drawCarrierRecovery(rg,q
  const carX=bedLeft+(pose.carX-pose.rear)*bedW/pose.length;
  freePlatformLogo(g,mark,bedLeft+12,y,24,17,Math.PI/2);
  if(q>.30&&q<.74&&pose.deploy>.1)line(g,[[bedLeft+bedW-5,y],[carX+45,y]],'#d5d9d4',2.4);
- drawCar(g,carX,y,0,color,2.4,customerModel(job),truck?.id==='wheel');
+ drawCar(g,carX,y,0,color,2.15,customerModel(job),true);
  }else if(type==='crane'){
  drawCraneRecoveryOverhead(g,stageQ,x,y,scale,color);
  }else if(type==='wheel'){
@@ -2089,16 +2161,40 @@ function disabledLorrySide(g,x,ground,lift,color){
  round(g,33,-106,79,80,7,'#d7e0e0');poly(g,[[77,-99],[101,-78],[101,-57],[77,-57]],'#456d80');rect(g,41,-96,30,34,'#577886');rect(g,102,-47,10,9,'#f4e3b8');round(g,-145,-27,255,12,4,'#293c47');wheel(g,-107,-11,19);wheel(g,-65,-11,19);wheel(g,91,-11,20);g.restore();
 }
 
-function flatbedPose(q,unload){let p=Math.max(0,Math.min(1,q));let deploy=ease((p-(unload?.10:.11))/(unload?.23:.19))*(1-ease((p-.82)/.14));let move=unload?1-ease((p-.45)/.28):ease((p-.42)/.28);return {deploy,move,locked:unload?p<.33:p>.82};}
-function flatbedGeometry(q,unload){
- const p=flatbedPose(q,unload),ground=344,length=405,slide=115*p.deploy;
+// Use the very same reversible motion for both loading and unloading.
+function flatbedPose(q,unload){
+ const p=Math.max(0,Math.min(1,unload?1-q:q));
+ const deploy=ease((p-.10)/.22)*(1-ease((p-.82)/.14));
+ const move=ease((p-.42)/.28);
+ return {deploy,move,locked:p>=.78};
+}
+function plateauWheelMetrics(kind,scale=2){
+ const m=customerShape(kind),img=extremeArt['model-'+m.id+'-side'],anchors=paintedWheelAnchors[m.id]||[.17,.80,.81],w=118*scale;
+ const h=img?.naturalWidth?118*img.naturalHeight/img.naturalWidth:m.roofH+13;
+ return img?.complete&&img.naturalWidth?{
+   rear:(anchors[0]-.5)*w,front:(anchors[1]-.5)*w,y:(13-h*.012)*scale,width:w,scale
+ }:{rear:-35*scale,front:35*scale,y:13*scale,width:w,scale};
+}
+function flatbedGeometry(q,unload,kind=customerModel(job)){
+ const p=flatbedPose(q,unload),ground=344,length=405,slide=80*p.deploy;
  const rear=285-slide,head=rear+length,ry=272+(ground-272)*p.deploy,hy=272;
- // Fixed length, just under ten degrees at full deployment.
  const bedAt=x=>x<rear?ground:ry+(hy-ry)*Math.min(1,(x-rear)/length);
- const carX=155+(rear+length*.54-155)*p.move,halfAxle=94;
- const axleRear=bedAt(carX-halfAxle),axleFront=bedAt(carX+halfAxle);
- const angle=Math.atan2(axleFront-axleRear,halfAxle*2),cy=(axleRear+axleFront)/2-32.5;
- return {...p,rear,head,ry,hy,ground,length,carX,cy,angle,axleRear,axleFront};
+ const wheel=plateauWheelMetrics(kind),parkX=120,loadedX=rear+length*.52;
+ const carX=parkX+(loadedX-parkX)*p.move;
+ // Rigid two-axle vehicle: solve the pitch from the two actual wheel contact
+ // points instead of interpolating the body through the metal deck.
+ let angle=0,rx=0,fx=0,axleRear=ground,axleFront=ground;
+ for(let i=0;i<16;i++){
+   rx=carX+wheel.rear*Math.cos(angle)-wheel.y*Math.sin(angle);
+   fx=carX+wheel.front*Math.cos(angle)-wheel.y*Math.sin(angle);
+   axleRear=bedAt(rx);axleFront=bedAt(fx);
+   angle=Math.asin(Math.max(-.35,Math.min(.35,(axleFront-axleRear)/(wheel.front-wheel.rear))));
+ }
+ rx=carX+wheel.rear*Math.cos(angle)-wheel.y*Math.sin(angle);
+ fx=carX+wheel.front*Math.cos(angle)-wheel.y*Math.sin(angle);
+ axleRear=bedAt(rx);axleFront=bedAt(fx);
+ const cy=axleRear-wheel.rear*Math.sin(angle)-wheel.y*Math.cos(angle);
+ return {...p,rear,head,ry,hy,ground,length,carX,cy,angle,axleRear,axleFront,rx,fx,wheel};
 }
 // Dedicated illustrated recovery stage: independent of the driving camera.
 const recoveryChassisCache=new Map();
@@ -2143,8 +2239,9 @@ function drawFlatbedSide(g,q,color){
  for(let i=rear+10;i<head-5;i+=8){const yy=ry+(hy-ry)*(i-rear)/(head-rear);line(g,[[i,yy+3],[i+3,yy+7]],'#d5dce1',1.2);}
  // Windlass mounted at the deck front. Cable is only visible during winching.
  round(g,head-15,hy-19,17,18,3,'#334851');circle(g,head-7,hy-10,6,'#b1bfc5');
- if(q>.30&&q<.75&&pose.deploy>.05){line(g,[[head-7,hy-11],[carX+99,cy-18]],'#263038',4);line(g,[[head-7,hy-11],[carX+99,cy-18]],'#d9dbcf',1.5);}
- sideCar(g,carX,cy,angle,color,2.5,customerModel(job),true,pose.move*17);if(pose.locked&&pose.move>.97){for(let dx of [-90,90])line(g,[[carX+dx-10,cy-9],[carX+dx,cy-31],[carX+dx+10,cy-9]],accent,3);}
+ if(pose.deploy>.95&&!pose.locked){line(g,[[head-7,hy-11],[carX+pose.wheel.width*.46,cy-18]],'#263038',4);line(g,[[head-7,hy-11],[carX+pose.wheel.width*.46,cy-18]],'#d9dbcf',1.5);}
+ sideCar(g,carX,cy,angle,color,pose.wheel.scale,customerModel(job),true,pose.move*17);
+ if(pose.locked&&pose.move>.97){for(const x of [pose.rx,pose.fx]){const yy=hy;line(g,[[x-12,yy],[x,yy-24],[x+12,yy]],'#263039',5);line(g,[[x-12,yy],[x,yy-24],[x+12,yy]],accent,2.7);}}
  drawFullEmployee(g,836,ground+30,170,q,q>.92);
  doorLogo(g,mark,780,ground-92,48);
  for(let x of [70,830]){poly(g,[[x-11,360],[x+11,360],[x,328]],'#ef882c',ink,2);line(g,[[x-6,347],[x+6,347]],'#f6f1dc',5);}
@@ -2165,7 +2262,7 @@ function drawSideRecovery(g,q,type,color){
   round(g,307,deckY,317,12,3,metal);line(g,[[310,deckY+1],[620,deckY+1]],accent,3);
   for(let i=316;i<620;i+=13){line(g,[[i,deckY+5],[i+5,deckY+8]],'#d2dce0',1.2);}
   if(p.spread>.03)for(const ox of [350,594])craneFootArt(g,ox,ground-3,26,12+54*p.spread,legend);
-  const x=155+277*p.move,carY=ground-13*2.25+(deckY-ground)*p.move-91*p.lift;
+  const x=155+310*p.move,carY=ground-13*2.25+(deckY-ground)*p.move-91*p.lift;
   const tipX=bx+(x-bx)*p.spread,tipY=by-194*p.spread;
   const endX=tipX-(1-p.spread)*128,endY=tipY;
   const armX=bx+(endX-bx)*.37,armY=by+(endY-by)*.86-28*p.spread;
@@ -2324,19 +2421,32 @@ function showQuickQuiz(after){
 // Original instrumental soundtrack, embedded for offline use. Separate from engine/dialogue.
 
 // Audio files supplied by the owner; do not loop the old background soundtrack.
-const radioTracks=[1,2,3,4].map(n=>({name:'Auto Klevenz PRO · Titel '+String(n).padStart(2,'0'),path:'/audio/radio/track-'+n+'.mp3'}));
+const radioStations={
+ klevenz:{name:'Klevenz FM PRO',indices:[0,1,2,3]},
+ balkan:{name:'Kropu Balkan FM',indices:[4,5,6]}
+};
+const radioTracks=[...([1,2,3,4].map(n=>({station:'klevenz',name:'Auto Klevenz PRO · Titel '+String(n).padStart(2,'0'),path:'/audio/radio/track-'+n+'.mp3',filename:'Auto Klevenz PRO - Titel '+String(n).padStart(2,'0')+'.mp3'}))),
+ {station:'balkan',name:'Auto Klevenz',path:'/audio/radio/balkan-1.mp3',filename:'Auto Klevenz.mp3'},
+ {station:'balkan',name:'Auto Klevenz, uz tebe smo',path:'/audio/radio/balkan-2.mp3',filename:'Auto Klevenz, uz tebe smo.mp3'},
+ {station:'balkan',name:'Dok svijet još spava',path:'/audio/radio/balkan-3.mp3',filename:'Dok svijet još spava.mp3'}
+];
+let radioStation='klevenz';
+function radioStationName(){return radioStations[radioStation].name;}
 const RADIO_PREF='ak-comic-pro-radio-v1';
 let roadDuckUntil=-1;
 let musicEnabled=false,musicContext=null,musicGain=null,musicSource=null,musicUnavailable=false,musicLast=-1000;
 let radioPlayer=null,radioIndex=0,radioShuffle=false,radioHistory=[],radioStarted=false,radioPending=false,radioBlocked=false,radioVolumeTarget=-1,radioHadPermission=false,radioPlayTicket=0;
-try{let r=JSON.parse(localStorage.getItem(RADIO_PREF)||'{}');radioIndex=Number.isInteger(r.index)&&r.index>=0&&r.index<radioTracks.length?r.index:0;radioShuffle=!!r.shuffle;if(Number.isFinite(r.volume))proAudio.music=Math.max(0,Math.min(1,r.volume));}catch{}
-function saveRadio(){try{localStorage.setItem(RADIO_PREF,JSON.stringify({index:radioIndex,shuffle:radioShuffle,volume:proAudio.music}));localStorage.setItem('ak-comic-pro-music',musicEnabled?'on':'off');}catch{}}
+try{let r=JSON.parse(localStorage.getItem(RADIO_PREF)||'{}');/* Every app launch starts at Klevenz FM PRO; only volume and mix persist. */radioShuffle=!!r.shuffle;if(Number.isFinite(r.volume))proAudio.music=Math.max(0,Math.min(1,r.volume));}catch{}
+function saveRadio(){try{localStorage.setItem(RADIO_PREF,JSON.stringify({shuffle:radioShuffle,volume:proAudio.music}));localStorage.setItem('ak-comic-pro-music',musicEnabled?'on':'off');}catch{}}
 function radioLabel(){return radioTracks[radioIndex].name;}
 function updateMusicToggle(){
- const b=$('musicToggle');if(b){b.textContent=musicEnabled?'♫ Auto Klevenz Radio: An':'♫ Auto Klevenz Radio: Aus';b.setAttribute('aria-pressed',String(musicEnabled));}
- const t=$('radioToggle');if(t){t.classList.toggle('radioOn',musicEnabled&&masterSoundEnabled);t.setAttribute('aria-expanded',String(!$('radioPanel').hidden));t.title='Auto Klevenz Radio · '+(musicEnabled?'An':'Aus');}
+ const b=$('musicToggle');if(b){b.textContent='♫ '+radioStationName()+': '+(musicEnabled?'An':'Aus');b.setAttribute('aria-pressed',String(musicEnabled));}
+ const t=$('radioToggle');if(t){t.classList.toggle('radioOn',musicEnabled&&masterSoundEnabled);t.setAttribute('aria-expanded',String(!$('radioPanel').hidden));t.title=radioStationName()+' · '+(musicEnabled?'An':'Aus');}
  const p=$('radioPower');if(p){p.textContent=musicEnabled?'Radio aus':'Radio an';p.setAttribute('aria-pressed',String(musicEnabled));}
  if($('radioName'))$('radioName').textContent=radioLabel();
+ if($('radioStationName'))$('radioStationName').textContent=radioStationName();
+ for(const id of ['klevenz','balkan']){const station=$('station-'+id);if(station){station.classList.toggle('stationActive',radioStation===id);station.setAttribute('aria-pressed',String(radioStation===id));}}
+ const recoveryRadio=$('recoveryRadio');if(recoveryRadio){recoveryRadio.textContent='♫ '+radioStationName();recoveryRadio.setAttribute('aria-expanded',String(!$('radioPanel').hidden));}
  if($('radioShuffle')){$('radioShuffle').setAttribute('aria-pressed',String(radioShuffle));$('radioShuffle').classList.toggle('radioOn',radioShuffle);}
  if($('radioVolume')&&document.activeElement!==$('radioVolume'))$('radioVolume').value=Math.round(proAudio.music*100);
  if($('radioPercent'))$('radioPercent').textContent=Math.round(proAudio.music*100)+'%';
@@ -2358,7 +2468,7 @@ function setMusicGain(goal){
  if(musicGain&&musicContext){const g=musicGain.gain;try{g.setTargetAtTime(goal,musicContext.currentTime,.12);}catch{g.value=goal;}}
  else if(radioPlayer){try{radioPlayer.volume=Math.max(0,Math.min(1,goal));radioPlayer.muted=goal===0;}catch{}}
 }
-// The quiet instrumental has its own gain and never overlaps the four radio songs.
+// The quiet instrumental has its own gain and never overlaps either radio station.
 let backgroundPlayer=null,backgroundGain=null,backgroundContext=null,backgroundSource=null,backgroundTarget=-1,backgroundPending=false,backgroundAllowed=false,backgroundBlocked=false,backgroundPlayTicket=0;
 function backgroundCanPlay(){return masterSoundEnabled&&!musicEnabled&&proAudio.background>0&&!document.hidden&&!portraitBlocked&&!rotationPaused&&!rotationExit;}
 function backgroundLevel(){
@@ -2430,27 +2540,50 @@ function toggleMusic(){
  updateMusicToggle();
 }
 function radioSelect(n,gesture=true,remember=true){
- if(!Number.isInteger(n)||n<0||n>=radioTracks.length)return;
+ if(!Number.isInteger(n)||!radioStations[radioStation].indices.includes(n))return;
  if(remember&&n!==radioIndex){radioHistory.push(radioIndex);if(radioHistory.length>24)radioHistory.shift();}
  radioIndex=n;saveRadio();
- if(radioPlayer){radioPlayer.pause();radioPlayer.src=previewAsset(radioTracks[n].path);radioBlocked=false;radioVolumeTarget=-1;}
+ if(radioPlayer){++radioPlayTicket;radioPending=false;radioPlayer.pause();radioPlayer.src=previewAsset(radioTracks[n].path);radioBlocked=false;radioVolumeTarget=-1;}
  updateMusicToggle();if(musicEnabled&&radioCanPlay())activateMusic(gesture);
 }
+function refreshRadioTrackSelect(){
+ const select=$('radioTrackSelect');if(!select)return;
+ select.innerHTML=radioStations[radioStation].indices.map(i=>'<option value="'+i+'">'+radioTracks[i].name+'</option>').join('');
+ select.value=String(radioIndex);
+}
+function selectRadioStation(id,gesture=true){
+ if(!Object.prototype.hasOwnProperty.call(radioStations,id)||id===radioStation)return;
+ radioStation=id;radioHistory=[];
+ refreshRadioTrackSelect();
+ radioSelect(radioStations[id].indices[0],gesture,false);
+}
+function resetRadioAtGameStart(){
+ musicEnabled=false;radioStation='klevenz';radioHistory=[];radioStarted=false;
+ setMusicGain(0);refreshRadioTrackSelect();radioSelect(0,false,false);
+ saveRadio();updateMusicToggle();
+}
 function radioNext(dir=1,gesture=true){
+ const indices=radioStations[radioStation].indices;
  let n;
  if(dir<0&&radioHistory.length)n=radioHistory.pop();
- else if(dir>0&&radioShuffle){const others=radioTracks.map((_,i)=>i).filter(i=>i!==radioIndex);n=others[Math.floor(Math.random()*others.length)];}
- else n=(radioIndex+dir+radioTracks.length)%radioTracks.length;
+ else if(dir>0&&radioShuffle){const others=indices.filter(i=>i!==radioIndex);n=others[Math.floor(Math.random()*others.length)];}
+ else n=indices[(indices.indexOf(radioIndex)+dir+indices.length)%indices.length];
  radioSelect(n,gesture,dir>0);
 }
 function closeRadioPanel(){if($('radioPanel'))$('radioPanel').hidden=true;updateMusicToggle();if(radioHintShown&&!paused&&['drive','return'].includes(stage))showRadioHint();}
 let radioHintShown=false,radioHintAcknowledged=false;
+const RADIO_UPDATE_ACK='ak-comic-radio-two-stations-ack';
+let radioUpdateAcknowledged=false;try{radioUpdateAcknowledged=localStorage.getItem(RADIO_UPDATE_ACK)==='1';}catch{}
+function acknowledgeRadioUpdate(){radioUpdateAcknowledged=true;try{localStorage.setItem(RADIO_UPDATE_ACK,'1');}catch{}}
+
 function hideRadioHint(){const hint=$('radioHeroHint');if(hint)hint.hidden=true;const icon=$('radioToggle');if(icon)icon.classList.remove('radioHintGlow');}
-function acknowledgeRadioHint(){radioHintAcknowledged=true;hideRadioHint();}
+function acknowledgeRadioHint(){radioHintAcknowledged=true;acknowledgeRadioUpdate();hideRadioHint();}
 function showRadioHint(){
  if(radioHintAcknowledged||!$('splash').hidden||portraitBlocked||rotationPaused||rotationExit||!$('radioPanel').hidden||paused)return;
  const hint=$('radioHeroHint'),icon=$('radioToggle');if(!hint||!icon)return;
  const first=!radioHintShown;radioHintShown=true;
+ if($('radioHintTitle'))$('radioHintTitle').textContent=radioUpdateAcknowledged?'♫ Auch bei Einsatzhelden darf Musik nicht fehlen!':'♫ NEU – Zwei Radiosender!';
+ if($('radioHintText'))$('radioHintText').textContent=radioUpdateAcknowledged?'Tippe auf das Musik-Symbol, wähle deinen Sender und höre unsere Songs.':'Wechsle zwischen Klevenz FM PRO und Kropu Balkan FM. Alle sieben Songs kannst du auch herunterladen.';
  const bounds=icon.getBoundingClientRect(),width=Math.min(300,Math.max(180,window.innerWidth-24)),left=Math.max(12,Math.min(window.innerWidth-width-12,bounds.left+bounds.width/2-width/2));
  hint.style.width=width+'px';hint.style.left=left+'px';hint.hidden=false;
  const below=(bounds.bottom??bounds.top+bounds.height)+12,h=hint.offsetHeight,above=below+h>window.innerHeight-8&&bounds.top-h-12>=8;
@@ -2461,7 +2594,10 @@ function showRadioHint(){
 }
 function bindRadioUI(){
  const t=$('radioToggle');if(!t)return;
- t.onclick=()=>{const p=$('radioPanel');if(!p.hidden){closeRadioPanel();return;}hideRadioHint();p.hidden=false;if(masterSoundEnabled&&musicEnabled)activateMusic(true);updateMusicToggle();$('radioPower').focus?.();};
+ const togglePanel=()=>{const p=$('radioPanel');if(!p.hidden){closeRadioPanel();return;}hideRadioHint();p.hidden=false;if(masterSoundEnabled&&musicEnabled)activateMusic(true);updateMusicToggle();$('radioPower').focus?.();};
+ t.onclick=togglePanel;if($('recoveryRadio'))$('recoveryRadio').onclick=togglePanel;
+ for(const id of ['klevenz','balkan'])if($('station-'+id))$('station-'+id).onclick=()=>selectRadioStation(id);
+ refreshRadioTrackSelect();
  if($('radioHintClose'))$('radioHintClose').onclick=acknowledgeRadioHint;
  window.addEventListener('resize',()=>{if(!$('radioHeroHint').hidden)showRadioHint();});
  $('radioClose').onclick=closeRadioPanel;$('radioPower').onclick=toggleMusic;
@@ -2471,11 +2607,11 @@ function bindRadioUI(){
  // User-provided radio songs are offered individually without changing playback.
  const downloads=$('radioDownloads'),downloadList=$('radioDownloadList');
  if(downloads&&downloadList){downloads.onclick=()=>{downloadList.hidden=!downloadList.hidden;downloads.setAttribute('aria-expanded',String(!downloadList.hidden));};
-  radioTracks.forEach((track,i)=>{const a=$('radioDownload'+(i+1));if(a){a.href=previewAsset(track.path);a.download='Auto Klevenz PRO - Titel '+String(i+1).padStart(2,'0')+'.mp3';}});
+  radioTracks.forEach((track,i)=>{const a=$('radioDownload'+(i+1));if(a){a.href=previewAsset(track.path);a.download=track.filename;}});
  }
 
  $('radioVolume').oninput=e=>{proAudio.music=Math.max(0,Math.min(1,Number(e.target.value)/100));saveProAudio();saveRadio();radioVolumeTarget=-1;setMusicGain(musicLevel());updateMusicToggle();};
- document.addEventListener('pointerdown',e=>{if(!$('radioPanel').hidden&&!e.target?.closest?.('#radioPanel,#radioToggle'))closeRadioPanel();});
+ document.addEventListener('pointerdown',e=>{if(!$('radioPanel').hidden&&!e.target?.closest?.('#radioPanel,#radioToggle,#recoveryRadio'))closeRadioPanel();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('radioPanel').hidden)closeRadioPanel();});
  updateMusicToggle();
 }
@@ -2887,7 +3023,7 @@ function handleGameGesture(e){
  if(audioWakePending&&!e.target?.closest?.('#audioWakeResume'))resumeAudioAfterWake(true);
  if(window.navigator?.userActivation?.isActive===false)return;
  // Explicit audio/start controls own their activation, without fullscreen consuming it first.
- if(e.target?.closest?.('#audioWakeResume,#radioToggle,#radioPanel,#horn,#splashStart,#splashSound,#soundToggle,#masterSoundMenu,#engineToggle,#musicToggle,#dialogueToggle,#allSoundTest,#leaveGame,#rotateContinue,#rotateLeave'))return;
+ if(e.target?.closest?.('#audioWakeResume,#radioToggle,#recoveryRadio,#radioPanel,#horn,#splashStart,#splashSound,#soundToggle,#masterSoundMenu,#engineToggle,#musicToggle,#dialogueToggle,#allSoundTest,#leaveGame,#rotateContinue,#rotateLeave'))return;
  unlockGameAudio();autoFullscreen(e);
 }
 window.addEventListener('click',handleGameGesture,{capture:true});
@@ -2969,6 +3105,7 @@ function continueSavedGame(){
 }
 function startNewCareer(){if(!job)nextMain();initialHeroPicker();}
 function resetAndStartNewGame(){
+ resetRadioAtGameStart();
  // Only reached directly for a fresh game or after the player confirms deletion.
  stopKidAuto();resetJoystick();stopDialogue();stopHydraulics();
  taler=0;score=0;tows=0;mainIndex=0;character=7;bought=[];quizDone=[];sideCount=0;builtRegions=[];workshopCount=0;
@@ -2989,8 +3126,10 @@ function confirmNewCareer(){
  $('keepSave').onclick=returningGameMenu;$('confirmNewGame').onclick=resetAndStartNewGame;
 }
 function returningGameMenu(){
+ resetRadioAtGameStart();
  const hasSave=returningPlayer||restoredMission||hasCareerProgress();
- openModal('<div class="startJourneyLayout"><div id="startJourneyControls"><div class="eyebrow">Auto Klevenz · v2.2.2</div><h2>'+(hasSave?'Willkommen zurück!':'Willkommen bei Auto Klevenz!')+'</h2><p>Wähle, wie du spielen möchtest. <strong>Je jünger du bist, desto einfacher ist das Spiel.</strong> Deine Altersgruppe bestimmt die Fahrhilfe, die Quizfragen und die Bedienung.</p>'+(hasSave?'<div class="result"><div><span>Auto Klevenz-Taler</span><b>'+taler.toLocaleString('de-DE')+'</b></div><div><span>Einsätze</span><b>'+score+'</b></div></div>'+(restoredMission&&job?'<div class="field"><span>Aktueller Auftrag</span><strong>'+job.title+'</strong></div>':''):'')+'<button id="resumeSaved" class="primary" '+(!hasSave?'disabled':'')+'>Spielstand fortsetzen</button><button id="newGame" class="'+(hasSave?'secondary':'primary')+'">Neues Spiel</button>'+(!hasSave?'<small class="companyNotice">Auf diesem Gerät ist noch kein Spielstand vorhanden.</small>':'')+ '<p class="companyNotice">Deine Altersgruppe wählst du im nächsten Schritt. Ein neues Spiel löscht deinen bisherigen Spielstand erst nach Bestätigung.</p>'+ '</div>'+startCareerOverview()+'</div>');$('modal').classList.add('startCareerModal');
+ openModal('<div class="startJourneyLayout"><div id="startJourneyControls"><div class="eyebrow">Auto Klevenz · v'+GAME_RELEASE.version+'</div><h2>'+(hasSave?'Willkommen zurück!':'Willkommen bei Auto Klevenz!')+'</h2><p>Wähle, wie du spielen möchtest. <strong>Je jünger du bist, desto einfacher ist das Spiel.</strong> Deine Altersgruppe bestimmt die Fahrhilfe, die Quizfragen und die Bedienung.</p>'+(hasSave?'<div class="result"><div><span>Auto Klevenz-Taler</span><b>'+taler.toLocaleString('de-DE')+'</b></div><div><span>Einsätze</span><b>'+score+'</b></div></div>'+(restoredMission&&job?'<div class="field"><span>Aktueller Auftrag</span><strong>'+job.title+'</strong></div>':''):'')+'<button id="resumeSaved" class="primary" '+(!hasSave?'disabled':'')+'>Spielstand fortsetzen</button><button id="newGame" class="'+(hasSave?'secondary':'primary')+'">Neues Spiel</button>'+(!hasSave?'<small class="companyNotice">Auf diesem Gerät ist noch kein Spielstand vorhanden.</small>':'')+ '<p class="companyNotice">Deine Altersgruppe wählst du im nächsten Schritt. Ein neues Spiel löscht deinen bisherigen Spielstand erst nach Bestätigung.</p>'+ '</div>'+startCareerOverview()+'</div>');$('modal').classList.add('startCareerModal');
+ if(!radioUpdateAcknowledged){const controls=$('startJourneyControls'),notice=document.createElement('div');notice.className='radioUpdateCard';notice.innerHTML='<strong>♫ NEU – Zwei Radiosender!</strong><p>Klevenz FM PRO und Kropu Balkan FM. Tippe im Spiel auf ♫, um den Sender zu wechseln und alle sieben Songs herunterzuladen.</p><button id="radioUpdateUnderstood" type="button" class="secondary">✓ Verstanden!</button>';controls.insertBefore(notice,controls.firstChild);$('radioUpdateUnderstood').onclick=()=>{acknowledgeRadioUpdate();notice.remove();};}
  $('resumeSaved').onclick=()=>{if(hasSave)agePrompt(continueSavedGame,false,true);};
  $('newGame').onclick=()=>hasSave?confirmNewCareer():resetAndStartNewGame();if(window.GameAccount){const b=document.createElement('button');b.textContent='Spielerkonto · Code anzeigen';b.className='secondary';b.onclick=()=>window.GameAccount.manage();$('startJourneyControls').appendChild(b);}
 }
