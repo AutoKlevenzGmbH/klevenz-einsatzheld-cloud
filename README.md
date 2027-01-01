@@ -1,3 +1,7 @@
+Update 2.0.29 – PRO: Vereinbarte DK-Coding- und Werkstattabholungen auf Kundenparkplätzen, inklusive Zufahrt, Ladezone, Navigation und Auftragsvorschau. Echte Pannen und Unfälle bleiben unverändert.
+
+Update 2.0.28 – PRO: iPhone/iPad-Landschaftskorrektur für Tag und Winter, Nacht unverändert. Fahrzeuge, HUD, Menüs und andere Geräte bleiben unverändert.
+
 Update 2.0.27 – PRO: Werkstatt-Schnellverladung, normale Übergabe, sichtbare Quizkarten, Audio-Wiederaufnahme, Schnee auf Dächern und klare Tagesansicht. Klassik und bestehende Spielstände bleiben kompatibel.
 
 2.0.26 – PRO: Radio-Hinweis mit großem Verstanden-Button; kein automatisches Ausblenden, nach Menü und Drehung erneut sichtbar bis ausdrücklich bestätigt. Keine D1-Migration.

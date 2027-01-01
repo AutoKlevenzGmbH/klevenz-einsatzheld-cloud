@@ -88,3 +88,33 @@ run("job={...jobs[6],type:'service'};truck=fleet.find(f=>f.id==='service');mainI
 run("showCompactMessage('')");assert(get('compactMessage').hidden);run("showCompactMessage('Hallo')");assert(!get('compactMessage').hidden);
 run("job.weather='night';stage='drive';drawWeather(c,1000);job.weather='day';drawWeather(c,1001);job.weather='snow';drawSnowWorld(c);drawWeather(c,1002)");
 console.log('PASS quick pickup, unchanged full unload, exceptions, readable quiz and blank hint guards, winter and day render');
+// Update 2.0.28: Apple touch devices get subtle landscape-only exposure correction.
+run("window.navigator.userAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';window.navigator.maxTouchPoints=5");
+assert.equal(run("landscapeExposure('day')"),.17);assert.equal(run("landscapeExposure('snow')"),.20);assert.equal(run("landscapeExposure('night')"),0);
+run("window.navigator.userAgent='Mozilla Android';window.navigator.platform='Linux';window.navigator.maxTouchPoints=5");
+assert.equal(run("landscapeExposure('day')"),0);assert.equal(run("landscapeExposure('snow')"),0);
+run("window.navigator.userAgent='Macintosh';window.navigator.platform='MacIntel';window.navigator.maxTouchPoints=5");
+assert.equal(run("landscapeExposure('day')"),.17);
+const baseIndex=src.indexOf('correctLandscapeExposure(c,job.weather)'),carIndex=src.indexOf('renderTraffic(c,trafficClock)',baseIndex),heroIndex=src.indexOf('drawPlayerVehicle(c,player.x',baseIndex);
+assert(baseIndex>0&&carIndex>baseIndex&&heroIndex>carIndex);
+console.log('PASS Apple-only map exposure, unmodified night and other platforms, before traffic and player');
+// Update 2.0.29 – all scheduled DK-Coding pickups off the road with access from a road node.
+run("ageBand='18+';score=130;bought=['workshop'];builtRegions=['south','east','hock','heid'];dkAnnounced=['k','s']");
+for(const node of ['wiesloch','malsch','rot','kronau','bruchsal','hambruecken']){
+ run("job={node:'"+node+"',scene:'pickup',repair:'ecu',type:'flatbed',home:'k'};stage='drive'");
+ assert(run('!!customerParkingSite(job)'),node);
+ assert(run('(()=>{const t=target();return roadClearance(t.x,t.y)>40&&roadClearance(t.carX,t.carY)>55&&roadClearance(...t.approach)<3&&pointOpen(t.x,t.y)&&pointOpen(t.carX,t.carY)&&nodeOpen(t.id)})()'),node);
+ assert.equal(run('arrivalRange()'),24);
+ assert(run('(()=>{const t=target();player.x=t.approach[0];player.y=t.approach[1];return near()>arrivalRange()})()'),node);
+ run('drawCustomerPickupLot(c,target());drawTarget(c,target(),1000)');
+}
+run("job=panneWorkshopJob(5,'tyre')");assert(!run('isScheduledWorkshopPickup(job)'));
+run("job={node:'kronau',scene:'crash',repair:'ecu',type:'flatbed',home:'k'}");assert(!run('isScheduledWorkshopPickup(job)'));
+console.log('PASS six customer locations, parking clearance, driveway routing, restricted arrival, original breakdown and collision missions');
+run("builtRegions=[]");
+for(const node of ['wiesloch','malsch','rot','kronau','bruchsal','hambruecken']){
+ run("job={node:'"+node+"',scene:'pickup',repair:'lostkey',type:'flatbed',home:'k'};stage='drive'");
+ assert(run('!!customerParkingSite(job)'),node);
+ assert(run('(()=>{const t=target();return roadClearance(t.x,t.y)>40&&roadClearance(t.carX,t.carY)>55&&roadClearance(...t.approach)<3&&nodeOpen(t.id)})()'),node);
+}
+console.log('PASS customer parking in initial map without region unlocks');
