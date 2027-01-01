@@ -1,3 +1,11 @@
+Update 2.1.3 – Grillfest: Dennis mit schlanker, natürlicher Statur, schwarzem Firmenpolo und tätowiertem linkem Arm. Neue optionale WebGL-3D-Fahrgrafik mit echten XYZ-Modellen für Häuser, Stützpunkte und Fahrzeugkörper. 75°-Orthokamera, ursprüngliche 2D-Karte, Bergungen und Spiellogik bleiben; Fallback auf 2,5D bei fehlendem WebGL. Grafikmodus über Pause/Hilfe umschaltbar.
+
+Update 2.1.2 – 75° orthografische 2.5D-Fahransicht mit sichtbaren Fassaden und Fahrzeugseiten; Joystick, Navigation, Wetter und Kamera-Grenzen angepasst. Keine Änderung an Straßen- oder Speicherkoordinaten, Classic und Bergungspanels behalten ihre Ansicht. Grillfest: Dennis mit normaler Statur und tätowiertem linkem Arm.
+
+Team-Event: Der Chef D. Klevenz grillt selbst; alle gezeichneten Teammitglieder tragen rot/gelbe oder schwarze Auto-Klevenz-Arbeitskleidung mit Firmenlogos. Comic-Pizzaabend, Ehrung und Eröffnung ebenfalls mit Firmenkleidung.
+
+Update 2.1.1 – Extreme Comic: neun Pkw mit 18 handillustrierten Sprites, Wohnmobil in zwei Ansichten, neue Bauwerk- und Eventgrafiken; 11 geprüfte Baugrundstücke abseits von Straßen und Hofzufahrten, iPhone-Landschaft 85% als neuer Standard, Hinweis nur bei neuer verfügbarer Freischaltung, Räder drehen beim Rollen auf und vom Plateau bzw. Transporter. Bestehende Spielstände und D1 bleiben erhalten.
+
 Update 2.1.0 – Großes PRO-Unternehmensupdate: animierter vierstufiger Stützpunktbau mit Eröffnungsfeier und Team, neun eigenständige Pkw-Formen, Wohnmobil, Überraschungsaufträge, Team-Großeinsätze, Mietwagenübergabe, wiederkehrende Kunden, DK-Coding-Spieltraining, Betriebsausbau sowie Einsatzpokale für 100/250/500/1000 Einsätze. Achterzug: zwei wechselnde fiktive Touren im Elsass. Bestehende Spielstände, Classic, Radio und Cloudflare D1 bleiben erhalten. Keine D1-Migration.
 
 Update 2.0.31 – PRO: Bau & Freischaltungen mit Comic-Vorschau, Fortschrittsanzeige und fehlenden Einsätzen/KT; sechs generische Pkw-Klassen, konstante Fahrzeugform bei Bergung und Transport; wiederholte Fahrzeugwahl korrigiert. Classic, bestehende Datenbank, Spielstände und iPhone-Helligkeit unverändert.

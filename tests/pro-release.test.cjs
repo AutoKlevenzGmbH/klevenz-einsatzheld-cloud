@@ -90,11 +90,11 @@ run("job.weather='night';stage='drive';drawWeather(c,1000);job.weather='day';dra
 console.log('PASS quick pickup, unchanged full unload, exceptions, readable quiz and blank hint guards, winter and day render');
 // Update 2.0.28: Apple touch devices get subtle landscape-only exposure correction.
 run("window.navigator.userAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';window.navigator.maxTouchPoints=5");
-assert.equal(run("landscapeExposure('day')"),.45);assert.equal(run("landscapeExposure('snow')"),.49);assert.equal(run("landscapeExposure('night')"),0);
+assert.equal(run("landscapeExposure('day')"),.15);assert(Math.abs(run("landscapeExposure('snow')")-.17)<1e-8);assert.equal(run("landscapeExposure('night')"),0);
 run("window.navigator.userAgent='Mozilla Android';window.navigator.platform='Linux';window.navigator.maxTouchPoints=5");
 assert.equal(run("landscapeExposure('day')"),0);assert.equal(run("landscapeExposure('snow')"),0);
 run("window.navigator.userAgent='Macintosh';window.navigator.platform='MacIntel';window.navigator.maxTouchPoints=5");
-assert.equal(run("landscapeExposure('day')"),.45);
+assert.equal(run("landscapeExposure('day')"),.15);
 const baseIndex=src.indexOf('correctLandscapeExposure(c,job.weather)'),carIndex=src.indexOf('renderTraffic(c,trafficClock)',baseIndex),heroIndex=src.indexOf('drawPlayerVehicle(c,player.x',baseIndex);
 assert(baseIndex>0&&carIndex>baseIndex&&heroIndex>carIndex);
 console.log('PASS Apple-only map exposure, unmodified night and other platforms, before traffic and player');
@@ -121,10 +121,10 @@ console.log('PASS customer parking in initial map without region unlocks');
 
 // Update 2.1.0: device-local adjustable map brightness, night and untouched platforms preserved.
 run("window.navigator.userAgent='iPhone';window.navigator.platform='iPhone';setLandscapeBrightness(null);stage='drive';help()");
-assert.equal(run('landscapeBrightness()'),55);assert(get('modal').html.includes('id="landscapeBrightness"'));assert(get('modal').html.includes('min="25" max="100"'));
+assert.equal(run('landscapeBrightness()'),85);assert(get('modal').html.includes('id="landscapeBrightness"'));assert(get('modal').html.includes('min="25" max="100"'));
 get('landscapeBrightness').oninput({target:{value:'35'}});assert.equal(run('landscapeBrightness()'),35);assert.equal(run("landscapeExposure('day')"),.65);assert.equal(run("localStorage.getItem(LANDSCAPE_BRIGHTNESS_KEY)"),'35');assert.equal(get('landscapeBrightnessValue').textContent,'35 %');
 assert.equal(run("landscapeExposure('night')"),0);
-get('landscapeBrightnessReset').onclick();assert.equal(run('landscapeBrightness()'),55);assert.equal(run("localStorage.getItem(LANDSCAPE_BRIGHTNESS_KEY)"),null);
+get('landscapeBrightnessReset').onclick();assert.equal(run('landscapeBrightness()'),85);assert.equal(run("localStorage.getItem(LANDSCAPE_BRIGHTNESS_KEY)"),null);
 run("window.navigator.userAgent='Android';window.navigator.platform='Linux';setLandscapeBrightness(null)");assert.equal(run('landscapeBrightness()'),100);assert.equal(run("landscapeExposure('day')"),0);
 run("setLandscapeBrightness(1)");assert.equal(run('landscapeBrightness()'),25);run("setLandscapeBrightness(130)");assert.equal(run('landscapeBrightness()'),100);
 console.log('PASS stronger Apple exposure, slider controls, storage, reset, clamp and other devices');
@@ -135,7 +135,7 @@ doc.querySelectorAll=before;run('vehicleChoice()');get('dispatch').disabled=true
 run("stage='vehicle';mainIndex++;job={...jobs[0],type:'flatbed'};selected=null;truck=null;vehicleChoice()");
 get('dispatch').disabled=true;cardA.onclick();assert.equal(run('selected'),'flatbed');assert.equal(cardA.disabled,false);assert.equal(get('dispatch').disabled,false);get('dispatch').onclick();assert.equal(run('stage'),'drive');assert.equal(run('truck.id'),'flatbed');
 doc.querySelectorAll=()=>[];
-run("score=8;tows=5;taler=500;builtRegions=[];bought=[]");assert(run("buildProgress().find(x=>x.id==='region:south').near"));assert(run("progressNoticeMarkup().includes('Noch 2 Einsätze')"));assert(run("progressNoticeMarkup().includes('buildNoticePreview')"));
+run("score=8;tows=5;taler=500;builtRegions=[];bought=[]");assert(run("buildProgress().find(x=>x.id==='region:south').near"));assert.equal(run("progressNoticeMarkup()"),"");
 run("score=10;tows=15;taler=500;showBuildMenu('game','upgrade:workshop')");assert(get('modal').html.includes('Jetzt ausbauen · 420 KT'));get('buildExecute').onclick();assert(run("bought.includes('workshop')"));assert.equal(run('taler'),80);get('buildExecute').onclick();assert.equal(run('taler'),80);
 run("showBuildMenu('game','region:south')");assert(get('modal').html.includes('Stützpunkt bauen'));get('buildExecute').onclick();assert.equal(run('construction.r.id'),'south');run("construction.elapsed=5800;tickConstruction(performance.now())");get('constructionContinue').onclick();assert(run("builtRegions.includes('south')"));assert(get('modal').html.includes('STÜTZPUNKTERÖFFNUNG'));get('openingContinue').onclick();assert(get('modal').html.includes('Bau & Freischaltungen'));
 assert.equal(run("new Set(Array.from({length:6},(_,i)=>ensureCustomerVehicle({type:'flatbed'},i).carModel)).size"),6);
@@ -163,3 +163,17 @@ for(const k of ['special','loyal','rental','team'])assert(integrated.some(j=>j.e
 for(const k of ['sport','oldtimer','electric'])assert(integrated.some(j=>j.carModel===k),k);
 assert(integrated.some(j=>j.special==='Wohnmobilbergung'));
 console.log('PASS enterprise missions reachable through normal integrated campaign selection');
+
+run("score=8;tows=5;taler=500;builtRegions=[];bought=[];newlyReadyBuilds=[]");
+assert.equal(run("progressNoticeMarkup()"),'');
+run("score=10;newlyReadyBuilds=['region:south']");
+assert(run("progressNoticeMarkup().includes('NEU FREIGESCHALTET')"));
+run("newlyReadyBuilds=[]");assert.equal(run("progressNoticeMarkup()"),'');
+assert.equal(run("expansionPlots.length"),11);
+assert(run("expansionPlots.every(r=>parcelInsideRegion(r,r.base)&&!endpoints.some(e=>roadRectangleHit(r,e,14)))"));
+assert(run("expansionPlots.every((r,i)=>expansionPlots.every((a,j)=>i===j||!rectOverlap(r,a,16)))"));
+assert(run("expansionPlots.every(r=>!depotReservations.some(b=>rectOverlap(r,b,9)))"));
+assert(run("sceneBuildings.every(b=>!expansionPlots.some(r=>rectOverlap(r,b,3)))"));
+assert(run("customerModels.every(m=>extremeArt['model-'+m.id+'-top']&&extremeArt['model-'+m.id+'-side'])"));
+assert(src.includes('pose.move*17'));assert(src.includes('paintedRollingWheels'));
+console.log('PASS all 11 expansion plots and actual road/driveway clearances, no overlapping scenery, new unlock only, 18 painted vehicle sprites, rolling wheels');
