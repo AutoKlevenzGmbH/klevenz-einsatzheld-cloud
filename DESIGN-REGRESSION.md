@@ -12,3 +12,8 @@
 - 90 gerenderte Canvas-Phasen (fünf Fahrzeugarten, drei Farben, Aufladen/Abladen, jeweils drei Zeitpunkte). Weitere 40 gerenderte Vergleichsbilder beider Ansichtsmodi.
 - Die Comic-Bilder sind exemplarische Illustrationen; tatsächlicher Fahrzeugtyp, Bewegung, Wetter und Betriebshof werden in Live-Simulation angezeigt.
 - 27 automatisierte Tests einschließlich mehr als 300 numerischer Vorderachs-/Hubbrillen-Stützpunkte; Prüfung der vorhandenen Bauplatzregeln, Konten, Musik, Wetter, Alterslogik, Kamera, Fahrzeugmodelle und Speichermigration. Physischer iPhone-/Safari-Test und Live-Cloudflare-Deploy müssen noch vor Ort erfolgen.
+
+## 2.2.1 – iPhone und Hubbrille
+- Apple-Touch-Geräte starten einmalig mit 74 % Helligkeit. Tages-Fahransicht nach Wetter, Verkehr und eigenem Fahrzeug als einheitliche Ebene korrigieren; Nacht, Bergungs-Canvas und Menüs bleiben unverändert. Geräte-lokaler Regler unter Hilfe bleibt erhalten. Alte Apple-Landschaftseinstellung wird nicht weiterverwendet.
+- Pkw/Lkw bleiben bei der Aufnahme am ursprünglichen Ort. Abschleppwagen setzt zurück, Radhalter der Hubbrille schließen um die Vorderräder, Sicherung wird sichtbar, danach wird angehoben; Abladen in umgekehrter Reihenfolge. Beide Ansichten synchron; aktuelle Live-Comic-Szene groß als Standard.
+- 24 gerenderte Bergungsphasen (Kronau, St. Leon-Rot, Pkw/Lkw, Auf-/Abladen) sowie numerische Geometrietests. Ein echter iPhone-Test durch den Nutzer ist weiterhin erforderlich.

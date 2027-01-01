@@ -2,7 +2,7 @@ function previewAsset(path){return (window.AK_PREVIEW_ASSETS||{})[path]||path;}
 
 'use strict';
 // Bump the version and adjust the short release note for each new build.
-const GAME_RELEASE={version:'2.2.0',note:'Große Comic-Bergeszenen, größere Fahrzeuge und sichtbare Hubbrille mit Live-Ansicht'};
+const GAME_RELEASE={version:'2.2.1',note:'iPhone-Fahransicht dunkler; Hubbrille mit Radaufnahme, Sicherung und Absenkung'};
 const GAME_VERSION_KEY='ak-comic-pro-last-played-version';
 function compareGameVersions(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d);}return 0;}
 function detectGameUpdate(){try{
@@ -818,25 +818,26 @@ function drawEmergencyCar(g,x,y,a,time,scale=1){drawCar(g,x,y,a,'#313b41',scale)
 function hasEmergency(job){return ['crash','ditch','truck'].includes(job?.scene);}
 function drawTarget(g,t,time){let r=28+Math.sin(time/240)*4;circle(g,t.x,t.y,r+10,'#ffcf1635');g.strokeStyle='#ffdb35';g.lineWidth=3;g.beginPath();g.arc(t.x,t.y,r,0,Math.PI*2);g.stroke();if(stage==='return'||stage==='unload'){round(g,t.x-56,t.y-r-28,112,22,5,'#192a35e8');tx(g,job.type==='carrier'?'ABLADEN · '+(job.carrierIndex+1)+'/4':job.returnOrderId||job.special==='Mietwagen zum Kunden'?'KUNDE':'BETRIEBSHOF',t.x,t.y-r-17,'#ffe05c',12,900);}
 else{if(job.rentalDelivery){drawCar(g,t.x,t.y,0,job.color,1.08,customerModel(job));round(g,t.x-75,t.y-r-23,150,22,5,'#192a35e8');tx(g,'MIETWAGEN-ÜBERNAHME',t.x,t.y-r-12,'#ffe05c',10.5,900);return;}if(t.customerParking){drawCar(g,t.carX,t.carY,t.a,job.color,1.08,customerModel(job));round(g,t.x-75,t.y-r-23,150,22,5,'#192a35e8');tx(g,'KUNDENPARKPLATZ',t.x,t.y-r-12,'#ffe05c',10.5,900);return;}if(t.parking){round(g,t.x-67,t.y-r-28,134,22,5,'#192a35e8');tx(g,'EINFAHRT BLOCKIERT',t.x,t.y-r-17,'#ffe05c',10.5,900);return;}if(hasEmergency(job))drawEmergencyCar(g,t.x-55,t.y+32,-.38,time,.86);if(job.scene==='truck'){if(job.special==='Wohnmobilbergung')drawCamperTop(g,t.x,t.y);else drawLorryTop(g,t.x,t.y,0,job.color,.80);}else {drawCar(g,t.x,t.y,job.scene==='ditch'?-.5:0,job.special?.includes('Oldtimer')?'#8a3540':job.special?.includes('Elektro')?'#9ac7d3':job.color,1.15,customerModel(job));if(job.special?.includes('Elektro'))tx(g,'⚡',t.x,t.y-19,'#9bffbe',13,900);}if(job.scene==='crash'||job.scene==='ditch'){if(job.team&&(!job.multiCount||!job.multiDone))drawCar(g,t.x+42,t.y+38,.28,'#718f9e',.9,alternateCustomerModel(customerModel(job)));for(let i=0;i<3;i++){circle(g,t.x-34+i*29,t.y+22,4,'#ff8b21');circle(g,t.x-34+i*29,t.y+22,1.5,'white');}}if(job.scene==='smoke'){for(let i=0;i<5;i++){let p=((time/180+i)%5)/5;circle(g,t.x-12+Math.sin(p*4)*10,t.y-20-p*40,6+10*p,'rgba(151,157,157,'+(1-p)*.6+')');}}round(g,t.x-58,t.y-r-28,116,22,5,'#192a35e8');tx(g,side?'ZWISCHENAUFTRAG':'EINSATZSTELLE',t.x,t.y-r-17,'#ffe05c',11,900);}}
-// iOS-only landscape exposure correction. Draw before vehicles, route and all HUD elements.
+// Daylight exposure applies once to the complete driving scene, after vehicles and weather; not the UI/recovery canvas.
 // A local display setting, deliberately independent of the cloud save and audio/UI.
-const LANDSCAPE_BRIGHTNESS_KEY='ak-comic-pro-landscape-brightness-v2';
+// A new Apple key deliberately starts with the calibrated default, not the old landscape-only level.
+const LANDSCAPE_BRIGHTNESS_KEY=isAppleTouchDevice()?'ak-comic-pro-driving-brightness-v3':'ak-comic-pro-landscape-brightness-v2';
 let mapBrightnessPreference=null;
 try{const saved=localStorage.getItem(LANDSCAPE_BRIGHTNESS_KEY);if(saved!==null&&saved!==''&&Number.isFinite(Number(saved)))mapBrightnessPreference=Math.max(25,Math.min(100,Math.round(Number(saved))));}catch{}
-function landscapeBrightness(){return mapBrightnessPreference??(isAppleTouchDevice()?85:100);}
+function landscapeBrightness(){return mapBrightnessPreference??(isAppleTouchDevice()?74:100);}
 function setLandscapeBrightness(value){if(value===null){mapBrightnessPreference=null;try{localStorage.removeItem(LANDSCAPE_BRIGHTNESS_KEY);}catch{}}
  else if(Number.isFinite(Number(value))&&value!==''){mapBrightnessPreference=Math.max(25,Math.min(100,Math.round(Number(value))));try{localStorage.setItem(LANDSCAPE_BRIGHTNESS_KEY,String(mapBrightnessPreference));}catch{}}
  return landscapeBrightness();}
 function landscapeExposure(weather){if(weather==='night')return 0;const shade=(100-landscapeBrightness())/100;if(!shade)return 0;return weather==='snow'?Math.min(.8,shade+.02):weather==='fog'||weather==='rain'||weather==='storm'?shade*.86:shade;}
-function correctLandscapeExposure(g,weather){const shade=landscapeExposure(weather);if(!shade)return;g.save();rect(g,0,0,W,H,'rgba(0,0,0,'+shade+')');g.restore();}
-function landscapeSettingsMarkup(){const level=landscapeBrightness();return '<section class="landscapeSettings" aria-label="Landschaftshelligkeit"><label for="landscapeBrightness"><strong>Landschaftshelligkeit (Tag)</strong><output id="landscapeBrightnessValue">'+level+' %</output></label><input id="landscapeBrightness" type="range" min="25" max="100" step="1" value="'+level+'" aria-label="Landschaftshelligkeit am Tag"><div class="landscapeRangeLabels"><span>Dunkler</span><span>Original</span></div><p>Nur Straßen, Häuser und Landschaft. Fahrzeuge, Menüs und Nacht bleiben unverändert.</p><button id="landscapeBrightnessReset" class="secondary" type="button">Standard wiederherstellen</button></section>';}
+function correctLandscapeExposure(g,weather){const shade=landscapeExposure(weather);if(!shade)return;g.save();rect(g,0,0,width,height,'rgba(0,0,0,'+shade+')');g.restore();}
+function landscapeSettingsMarkup(){const level=landscapeBrightness();return '<section class="landscapeSettings" aria-label="Fahransicht-Helligkeit"><label for="landscapeBrightness"><strong>Fahransicht-Helligkeit (Tag)</strong><output id="landscapeBrightnessValue">'+level+' %</output></label><input id="landscapeBrightness" type="range" min="25" max="100" step="1" value="'+level+'" aria-label="Fahransicht-Helligkeit am Tag"><div class="landscapeRangeLabels"><span>Dunkler</span><span>Original</span></div><p>Straßen, Häuser, Landschaft und alle Fahrzeuge werden gemeinsam angepasst. Menüs, Bergungsszenen und Nacht bleiben unverändert.</p><button id="landscapeBrightnessReset" class="secondary" type="button">Standard wiederherstellen</button></section>';}
 function bindLandscapeSettings(){const input=$('landscapeBrightness'),output=$('landscapeBrightnessValue'),reset=$('landscapeBrightnessReset');if(!input||!output||!reset)return;const show=level=>{input.value=String(level);output.textContent=level+' %';};input.oninput=e=>show(setLandscapeBrightness(e.target.value));reset.onclick=()=>show(setLandscapeBrightness(null));}
 
-function render(time){if(!job)return;c.setTransform(ratio,0,0,ratio,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.filter='none';c.clearRect(0,0,width,height);c.save();c.translate(width/2,height/2);c.scale(view.z,view.z*CAMERA_GROUND_Y);c.translate(-view.x,-view.y);c.drawImage(background,0,0,W,H);if(job.weather==='snow')drawSnowWorld(c);const pickupSite=customerParkingSite(job);if(pickupSite)drawCustomerPickupLot(c,pickupSite);for(let [id,d] of Object.entries(depots))if((!d.region||builtRegions.includes(d.region))&&Math.hypot(d.x-view.x,d.y-view.y)<Math.max(width,height)/view.z+350)drawDepot(c,d,id);drawExpansionPlots(c);correctLandscapeExposure(c,job.weather);renderTraffic(c,trafficClock);drawRegionLocks(c);drawDepotLife(c,time);drawRoadwork(c);drawTeamVehicle(c,time);drawBonusDiscovery(c,time);let t=target();if(job.scene==='park'){const driveway=parkingScene(job);if(driveway)drawParkingDriveway(c,driveway,job.color,time,1,!['return','unload','complete'].includes(stage),customerModel(job));}if(['drive','return'].includes(stage)){if(time-routeAt>250){route=routeWithDetour(nearestNode(player.x,player.y),t.id);routeAt=time;}if(route.length){let pts=displayRoutePoints(t,route);line(c,pts,'#2d323185',10);line(c,pts,'#ffdf23',6);if(pts.length>1){let a=pts[0],b=pts[1],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>34){let u=Math.min(d-8,80)/d,px=a[0]+(b[0]-a[0])*u,py=a[1]+(b[1]-a[1])*u;c.save();c.translate(px,py);c.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));poly(c,[[13,0],[-8,-10],[-4,0],[-8,10]],'#ffdf23');c.restore();}}}}
+function render(time){if(!job)return;c.setTransform(ratio,0,0,ratio,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.filter='none';c.clearRect(0,0,width,height);c.save();c.translate(width/2,height/2);c.scale(view.z,view.z*CAMERA_GROUND_Y);c.translate(-view.x,-view.y);c.drawImage(background,0,0,W,H);if(job.weather==='snow')drawSnowWorld(c);const pickupSite=customerParkingSite(job);if(pickupSite)drawCustomerPickupLot(c,pickupSite);for(let [id,d] of Object.entries(depots))if((!d.region||builtRegions.includes(d.region))&&Math.hypot(d.x-view.x,d.y-view.y)<Math.max(width,height)/view.z+350)drawDepot(c,d,id);drawExpansionPlots(c);renderTraffic(c,trafficClock);drawRegionLocks(c);drawDepotLife(c,time);drawRoadwork(c);drawTeamVehicle(c,time);drawBonusDiscovery(c,time);let t=target();if(job.scene==='park'){const driveway=parkingScene(job);if(driveway)drawParkingDriveway(c,driveway,job.color,time,1,!['return','unload','complete'].includes(stage),customerModel(job));}if(['drive','return'].includes(stage)){if(time-routeAt>250){route=routeWithDetour(nearestNode(player.x,player.y),t.id);routeAt=time;}if(route.length){let pts=displayRoutePoints(t,route);line(c,pts,'#2d323185',10);line(c,pts,'#ffdf23',6);if(pts.length>1){let a=pts[0],b=pts[1],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>34){let u=Math.min(d-8,80)/d,px=a[0]+(b[0]-a[0])*u,py=a[1]+(b[1]-a[1])*u;c.save();c.translate(px,py);c.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));poly(c,[[13,0],[-8,-10],[-4,0],[-8,10]],'#ffdf23');c.restore();}}}}
 if(['drive','return','scene','recover','unload'].includes(stage))drawTarget(c,t,time);
 drawPlayerVehicle(c,player.x,player.y,player.a,truck?.id||'flatbed',stage==='return'||stage==='unload',job.color);c.restore();
 if(['drive','return'].includes(stage)){const {x:sx,y:sy}=cameraPoint(t.x,t.y);let mx=38,myTop=120,myBottom=110;if(sx<mx||sx>width-mx||sy<myTop||sy>height-myBottom){let dx=sx-width/2,dy=sy-height/2,f=Math.min(dx>0?(width/2-mx)/dx:dx<0?(mx-width/2)/dx:Infinity,dy>0?(height/2-myBottom)/dy:dy<0?(myTop-height/2)/dy:Infinity);f=Math.max(0,Math.min(1,f));let x=width/2+dx*f,y=height/2+dy*f;c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));c.beginPath();c.moveTo(14,0);c.lineTo(-8,-9);c.lineTo(-4,0);c.lineTo(-8,9);c.closePath();c.fillStyle='#ffcf16';c.fill();c.strokeStyle='#15242d';c.lineWidth=2;c.stroke();c.restore();round(c,x-30,y+14,60,19,4,'#162932d8');tx(c,Math.round(near())+' m',x,y+24,'#ffec9f',11,850);}}
-drawWeather(c,time);drawNavigationMini(t);}
+drawWeather(c,time);correctLandscapeExposure(c,job.weather);drawNavigationMini(t);}
 function drawNavigationMini(t){
  mc.clearRect(0,0,mini.width,mini.height);rect(mc,0,0,mini.width,mini.height,'#253039');
  let span=620,sx=mini.width/span,sy=mini.height/(span*mini.height/mini.width),vx=Math.max(span/2,Math.min(W-span/2,player.x)),vh=mini.height/sy/2,vy=Math.max(vh,Math.min(H-vh,player.y));
@@ -1151,23 +1152,27 @@ function drawComicRecovery(g,q,type){
 }
 
 function heavyRecoveryPose(progress,truckX,truckScale,lorryScale=2.15){
- const q=Math.max(0,Math.min(1,progress)),approach=ease(Math.max(0,Math.min(1,(q-.12)/.48))),deploy=ease(Math.max(0,Math.min(1,q/.35)));
- const rear=truckX-43*truckScale,pivot=truckX-64*truckScale,lorryX=140+(pivot-39*lorryScale-140)*approach;
- return {rear,pivot,tip:rear+(pivot-rear)*deploy,lorryX,deploy};
+ const q=Math.max(0,Math.min(1,progress)),approach=ease((q-.10)/.48),deploy=ease(q/.40),capture=ease((q-.58)/.10),lift=ease((q-.68)/.32);
+ const front=truckX-64*truckScale-75,truck=truckX-75*approach,rear=truck-43*truckScale,pivot=truck-64*truckScale;
+ return {truck,rear,pivot,tip:rear+(pivot-rear)*deploy,lorryX:front-39*lorryScale,deploy,capture,lift};
 }
 function wheelRecoveryPose(q,truckX,scale,customerScale=2.4){
- const deploy=ease(q/.4),take=ease((q-.15)/.55),rear=truckX-34*scale,pivot=truckX-49*scale;
- return {rear,pivot,tip:rear+(pivot-rear)*deploy,carX:155+(pivot-13*customerScale-155)*take,deploy,lift:ease((q-.55)/.4)};
+ const approach=ease((q-.10)/.48),deploy=ease(q/.40),capture=ease((q-.58)/.10),lift=ease((q-.68)/.32);
+ const front=truckX-49*scale-105,truck=truckX-105*approach,rear=truck-34*scale,pivot=truck-49*scale;
+ return {truck,rear,pivot,tip:rear+(pivot-rear)*deploy,carX:front-13*customerScale,deploy,capture,lift};
 }
-// The lifted front axle is the pivot. Both the vehicle and fork use the same coordinates.
+// The customer stays parked. The tow truck reverses, extends its underlift,
+// closes the wheel holders and only then raises the front tyre contact point.
 function recoveryAxlePose(q,mount,w,rearFraction,frontFraction,startFront,liftHeight,travel){
- const deploy=ease(q/.34),approach=ease((q-.10)/.48),lift=ease((q-.58)/.42)*liftHeight;
- const pivot=mount-travel*deploy,frontX=startFront+(pivot-startFront)*approach,base=(frontFraction-rearFraction)*w;
+ const deploy=ease(q/.40),approach=ease((q-.10)/.48),capture=ease((q-.58)/.10),lift=ease((q-.68)/.32)*liftHeight;
+ const mountX=mount-(mount-travel-startFront)*approach,pivot=mountX-travel*deploy,frontX=startFront,base=(frontFraction-rearFraction)*w;
  const angle=-Math.asin(Math.min(.8,lift/base)),rearX=frontX-base*Math.cos(angle);
- return {deploy,approach,lift,pivot,frontX,rearX,angle,base};
+ return {deploy,approach,capture,lift,pivot,mountX,frontX,rearX,angle,base};
 }
+// Behind the tyre: a hinged telescopic steel beam and wheel basket.
+// In front: the basket's retaining bars and safety strap, never a body attachment.
 function visibleHubbrille(g,mount,ground,p,accent,heavy=false,foreground=false){
- const h=ground-p.lift,px=p.pivot,thick=heavy?18:14;
+ const h=ground-p.lift,px=p.pivot,thick=heavy?18:14,rad=heavy?24:19,jaw=rad+7*(1-p.capture);
  if(!foreground){
   line(g,[[mount+20,ground-43],[mount,ground-28],[px,h-6]],'#18272d',thick+7);
   const metal=g.createLinearGradient(0,h-19,0,h+6);metal.addColorStop(0,'#eaf3f5');metal.addColorStop(.42,'#9cabb1');metal.addColorStop(1,'#3f505a');
@@ -1176,10 +1181,26 @@ function visibleHubbrille(g,mount,ground,p,accent,heavy=false,foreground=false){
   circle(g,mount,ground-28,8,'#202e36');circle(g,mount,ground-28,4,'#adb9bc');
  }
  if(p.deploy>.15){
-  const spread=heavy?26:19;
-  line(g,[[px-spread,h+1],[px+spread,h+1]],'#17262d',11);
-  line(g,[[px-spread,h-1],[px+spread,h-1]],accent,7);
-  for(const d of [-1,1]){line(g,[[px+d*spread,h-1],[px+d*spread,h-17]],'#263640',8);line(g,[[px+d*spread,h-2],[px+d*spread,h-17]],'#e4b54a',4);}
+  const rail=[[px-jaw,h-10],[px-jaw+5,h-2],[px+jaw-5,h-2],[px+jaw,h-10]];
+  line(g,rail,'#18272d',13);line(g,rail,'#8a9ba1',8);line(g,rail,accent,3);
+  for(const d of [-1,1]){round(g,px+d*(jaw-3)-5,h-13,10,9,2,'#303c43');circle(g,px+d*(jaw-5),h-6,2.4,'#dbe3e6');}
+  if(foreground&&p.capture>.05){
+   // The near wheel is contained by a low crossbar and a visible tread restraint.
+   const cx=p.frontX+Math.sin(p.angle)*rad,cy=h-rad*Math.cos(p.angle);
+   g.save();g.globalAlpha=p.capture;line(g,[[cx-7,cy-rad*.69],[cx+6,cy-rad*.35],[cx+9,cy+rad*.45],[px+jaw-3,h-6]],'#272a2c',5);line(g,[[cx-7,cy-rad*.69],[cx+6,cy-rad*.35],[cx+9,cy+rad*.45],[px+jaw-3,h-6]],'#eec057',2.5);
+   round(g,cx+3,cy+rad*.12,9,6,2,'#cbd4d8');g.restore();
+  }
+ }
+}
+function drawRecoveryTopFork(g,pose,y,halfWidth,heavy,foreground=false){
+ if(pose.deploy<.06)return;
+ const x=pose.tip,span=halfWidth+7,jaw=(heavy?15:11)+6*(1-pose.capture),a=heavy?10:8;
+ if(!foreground){line(g,[[pose.rear,y],[x,y]],'#26333a',17);line(g,[[pose.rear,y],[x,y]],'#c5ced1',9);round(g,x-5,y-span,10,2*span,3,'#46565e');}
+ for(const side of [-1,1]){
+  const yy=y+side*halfWidth;
+  const rails=[[x-jaw,yy-side*a],[x-jaw,yy+side*(a+5)],[x+jaw,yy+side*(a+5)],[x+jaw,yy-side*a]];
+  line(g,rails,'#263039',9);line(g,rails,'#d3a33c',5);
+  if(foreground&&pose.capture>.05){g.save();g.globalAlpha=pose.capture;line(g,[[x-jaw+2,yy],[x+jaw-2,yy]],'#293237',6);line(g,[[x-jaw+2,yy],[x+jaw-2,yy]],'#f9c750',3);g.restore();}
  }
 }
 function drawWheelLiftSide(g,q,color){
@@ -1188,12 +1209,12 @@ function drawWheelLiftSide(g,q,color){
  recoveryComicBackdrop(g);recoveryDepthShadow(g,570,344,320,28);
  const mount=490,scale=2.35,w=118*scale,m=customerShape(customerModel(job)),anchors=paintedWheelAnchors[m.id]||[.17,.80,.81];
  const p=recoveryAxlePose(q,mount,w,anchors[0],anchors[1],245,30,115);
- if(!recoveryChassisSprite(g,'wheel',mount,ground,308)){sideCab(g,650,ground,false);}
- visibleHubbrille(g,mount,ground,p,accent);
- g.save();g.translate(p.rearX,ground);g.rotate(p.angle);sideCar(g,(.5-anchors[0])*w,-13*scale,0,color,scale,customerModel(job),true,p.approach*12);g.restore();
- if(p.approach>.95)visibleHubbrille(g,mount,ground,p,accent,false,true);
+ if(!recoveryChassisSprite(g,'wheel',p.mountX,ground,308)){sideCab(g,p.mountX+160,ground,false);}
+ visibleHubbrille(g,p.mountX,ground,p,accent);
+ g.save();g.translate(p.rearX,ground);g.rotate(p.angle);sideCar(g,(.5-anchors[0])*w,-13*scale,0,color,scale,customerModel(job),true,p.lift*.12);g.restore();
+ if(p.capture>.01)visibleHubbrille(g,p.mountX,ground,p,accent,false,true);
  drawFullEmployee(g,843,ground+30,220,q,q>.9);
- tx(g,stage==='unload'?'Pkw wird abgesetzt':'Vorderachse in der Hubbrille',450,412,'#fff0bf',21,850);
+ tx(g,stage==='unload'?(q>.68?'Vorderräder absenken':q>.58?'Radsicherung lösen':'Hubbrille zurückziehen'):(q<.58?'Rückwärts an die Vorderräder fahren':q<.68?'Radhalter schließen und sichern':'Vorderachse anheben'),450,412,'#fff0bf',21,850);
 }
 function drawWheelRecoveryPanel(g,q,stageQ,color){
  const copy=recoveryCopy.getContext('2d');copy.clearRect(0,0,900,450);copy.drawImage(recCV,0,0);
@@ -1302,7 +1323,7 @@ function drawRecoveryScene(q){if(truck?.id==='carrier'){drawCarrierRecovery(rg,q
  else tx(g,job.rentalDelivery?'MIETWAGEN · BEREITSTELLUNG':isScheduledWorkshopPickup(job)?'KUNDENPARKPLATZ · ABHOLUNG':'ABGESICHERTER EINSATZBEREICH',ww/2,36,'#293b43',18,850);
  for(let [px,py] of [[45,91],[853,91],[45,367],[853,367]]){circle(g,px+2,py+3,10,'#27353e65');circle(g,px,py,8,'#ef8d28');circle(g,px,py,4,'#fff1c7');}
  // Transport vehicle remains stationary; the disabled vehicle is animated between ground and bed.
- if(type!=='crane')drawTruck(g,x,y,0,type,false,color,scale,job?.home,!!chars[character]?.legend);
+ if(!['crane','wheel','heavy'].includes(type))drawTruck(g,x,y,0,type,false,color,scale,job?.home,!!chars[character]?.legend);
  if(type==='flatbed'){
  const pose=flatbedGeometry(q,stage==='unload'),legend=!!chars[character]?.legend,silver=!legend&&isSilverBase(job?.home),accent=legend?'#dca927':silver?'#e92448':'#ffce17',mark=silver?logoRed:logo;
  const rear=x-125,head=x+42,shift=pose.deploy*52,bedLeft=rear-shift,bedW=head-rear,bedH=74;
@@ -1321,12 +1342,17 @@ function drawRecoveryScene(q){if(truck?.id==='carrier'){drawCarrierRecovery(rg,q
  }else if(type==='crane'){
  drawCraneRecoveryOverhead(g,stageQ,x,y,scale,color);
  }else if(type==='wheel'){
- const pose=wheelRecoveryPose(stageQ,x,scale,2.9);
- if(pose.deploy>0){line(g,[[pose.rear,y],[pose.tip,y]],'#26333a',15);line(g,[[pose.rear,y],[pose.tip,y]],'#d6dce0',8);round(g,pose.tip-5,y-29,10,58,3,'#435059');rect(g,pose.tip-6,y-29,12,8,'#ffb327');rect(g,pose.tip-6,y+21,12,8,'#ffb327');}drawCar(g,pose.carX,y,0,color,2.9,customerModel(job),true);
+ const pose=wheelRecoveryPose(stageQ,x,scale,2.9),half=10.4*2.9*customerShape(customerModel(job)).sy;
+ drawTruck(g,pose.truck,y,0,type,false,color,scale,job?.home,!!chars[character]?.legend);
+ drawRecoveryTopFork(g,pose,y,half,false);
+ drawCar(g,pose.carX,y,0,color,2.9,customerModel(job),true);
+ if(pose.capture>.01)drawRecoveryTopFork(g,pose,y,half,false,true);
  }else if(type==='heavy'){
- const pose=heavyRecoveryPose(stageQ,x,scale,2.65);
- if(pose.deploy>0){line(g,[[pose.rear,y],[pose.tip,y]],'#18272d',15);line(g,[[pose.rear,y],[pose.tip,y]],'#c5ced1',8);round(g,pose.tip-5,y-37,10,74,3,'#343f46');rect(g,pose.tip-7,y-37,14,9,'#ffb828');rect(g,pose.tip-7,y+28,14,9,'#ffb828');}
- if(job?.special==='Wohnmobilbergung')drawCamperTop(g,pose.lorryX,y,0,2.65,true);else drawLorryTop(g,pose.lorryX,y,0,color,2.65,stageQ>.60);
+ const pose=heavyRecoveryPose(stageQ,x,scale,2.65),half=16*2.65;
+ drawTruck(g,pose.truck,y,0,type,false,color,scale,job?.home,!!chars[character]?.legend);
+ drawRecoveryTopFork(g,pose,y,half,true);
+ if(job?.special==='Wohnmobilbergung')drawCamperTop(g,pose.lorryX,y,0,2.65,true);else drawLorryTop(g,pose.lorryX,y,0,color,2.65,pose.lift>.01);
+ if(pose.capture>.01)drawRecoveryTopFork(g,pose,y,half,true,true);
  }else{
  drawCar(g,205,y,0,color,2.8,customerModel(job));
  }
@@ -1358,7 +1384,7 @@ function successMarkup(unload){
 }
 function escapeSuccessName(name){return String(name).replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]));}
 function showRecoverySuccess(unload){const el=$('recoverySuccess');if(el.hidden){el.innerHTML=successMarkup(unload);el.hidden=false;}}
-function startProRecovery(label,ms){recoveryPresentationMode=chars[character]?.legend||(stage==='unload'&&truck?.id!=='wheel')||/snow|winter|night|nacht/i.test(String(job?.weather||''))?'live':'comic';$('recoveryMode').hidden=!(['wheel','heavy','crane','flatbed'].includes(truck?.id))||!!chars[character]?.legend;$('recoveryMode').textContent=recoveryPresentationMode==='comic'?'Live groß':'Comic groß';stopDialogue();$('recoverySuccess').hidden=true;resetDrive();loadStart=performance.now();loadTime=ms;recElapsed=0;recLast=loadStart;recPaused=false;photoPhase='';if(stage==='unload'){unloadBefore='';unloadAfter='';}$('loading').classList.remove('show');$('recovery').hidden=false;$('recoveryView').textContent='Comic-Einsatz · '+(['crane','heavy','wheel','flatbed'].includes(truck?.id)?'Zwei Ansichten':truck?.id==='carrier'?'Seitenansicht':'Draufsicht');$('recoveryDriver').innerHTML=charPic(character,true)+'<span>'+chars[character].name+'<small>Im Einsatz</small></span>';$('recoveryTitle').textContent=stage==='unload'?'Fahrzeugübergabe & Fotodokumentation':label;$('recoverPct').textContent='0%';$('recoveryPause').textContent='Pausieren';document.querySelector('.recoverStages').innerHTML=stage==='unload'?'<span class="active">Vorher-Foto</span><span>Abladen</span><span>Nachher-Foto</span>':'<span class="active">Vorbereiten</span><span>Bewegen</span><span>Abschließen</span>';drawRecoveryScene(0);}
+function startProRecovery(label,ms){recoveryPresentationMode=chars[character]?.legend||['wheel','heavy'].includes(truck?.id)||(stage==='unload'&&truck?.id!=='wheel')||/snow|winter|night|nacht/i.test(String(job?.weather||''))?'live':'comic';$('recoveryMode').hidden=!(['wheel','heavy','crane','flatbed'].includes(truck?.id))||!!chars[character]?.legend;$('recoveryMode').textContent=recoveryPresentationMode==='comic'?'Live groß':'Comic groß';stopDialogue();$('recoverySuccess').hidden=true;resetDrive();loadStart=performance.now();loadTime=ms;recElapsed=0;recLast=loadStart;recPaused=false;photoPhase='';if(stage==='unload'){unloadBefore='';unloadAfter='';}$('loading').classList.remove('show');$('recovery').hidden=false;$('recoveryView').textContent='Comic-Einsatz · '+(['crane','heavy','wheel','flatbed'].includes(truck?.id)?'Zwei Ansichten':truck?.id==='carrier'?'Seitenansicht':'Draufsicht');$('recoveryDriver').innerHTML=charPic(character,true)+'<span>'+chars[character].name+'<small>Im Einsatz</small></span>';$('recoveryTitle').textContent=stage==='unload'?'Fahrzeugübergabe & Fotodokumentation':label;$('recoverPct').textContent='0%';$('recoveryPause').textContent='Pausieren';document.querySelector('.recoverStages').innerHTML=stage==='unload'?'<span class="active">Vorher-Foto</span><span>Abladen</span><span>Nachher-Foto</span>':'<span class="active">Vorbereiten</span><span>Bewegen</span><span>Abschließen</span>';drawRecoveryScene(0);}
 function tickRecovery(now){let delta=Math.min(100,Math.max(0,now-recLast));recLast=now;if(!recPaused)recElapsed+=delta;
  if(stage!=='unload'){let q=Math.min(1,recElapsed/loadTime);drawRecoveryScene(q);serviceTaskComic(rg,q);if(q<1&&recoveryStep(truck?.id,false,q))$('recoverStatus').textContent=recoveryStep(truck.id,false,q)[3];if(q>=1){if(truck?.id!=='service'){showRecoverySuccess(false);$('recoverStatus').textContent=truck?.id==='wheel'?'Pkw sicher aufgenommen!':'Fahrzeug sicher verladen!';if(recElapsed<loadTime+(isWorkshopPickup()?500:successHold))return;}$('recoverySuccess').hidden=true;$('recovery').hidden=true;finishLoad();}return;}
  let total=loadTime+2*cameraTime,q=Math.min(1,Math.max(0,(recElapsed-cameraTime)/loadTime));drawRecoveryScene(q);
@@ -1976,8 +2002,8 @@ const recoverySteps={
  carrier:{load:[[0,.16,'chain','Verladen vorbereiten'],[.16,.33,'pump','Obere Ebene einstellen'],[.33,.75,'winch','Pkw verladen'],[.75,.95,'ratchet','Pkw sichern'],[.95,1,'lock','Transportbereit']]},
  flatbed:{load:[[0,.11,'chain','Ausrüstung vorbereiten'],[.11,.30,'pump','Plateau absenken'],[.30,.42,'chain','Windenseil befestigen'],[.42,.70,'winch','Pkw auf das Plateau ziehen'],[.70,.82,'ratchet','Fahrzeug sichern'],[.82,.96,'pump','Plateau in Transportstellung'],[.96,1,'lock','Transportbereit']],unload:[[0,.10,'lock','Verriegelung lösen'],[.10,.33,'pump','Plateau absenken'],[.33,.45,'ratchet','Sicherung lösen'],[.45,.73,'winch','Pkw langsam ablassen'],[.73,.82,'chain','Seil lösen'],[.82,.96,'pump','Plateau einfahren'],[.96,1,'lock','Abgeladen']]},
  crane:{load:[[0,.18,'pump','Stützen ausfahren'],[.18,.32,'chain','Kran vorbereiten'],[.32,.56,'crane','Fahrzeug anheben'],[.56,.75,'crane','Über das Plateau schwenken'],[.75,.90,'ratchet','Fahrzeug sichern'],[.90,1,'lock','Kran in Ruhestellung']]},
- heavy:{load:[[0,.18,'air','Druckluft und Vorbereitung'],[.18,.40,'heavy','Hubbrille ausfahren'],[.40,.53,'chain','Fahrzeug aufnehmen'],[.53,.81,'heavy','Vorderachse anheben'],[.81,.94,'ratchet','Transport sichern'],[.94,1,'lock','Transportbereit']]},
- wheel:{load:[[0,.16,'chain','Vorbereiten'],[.16,.41,'pump','Hubbrille ausfahren'],[.41,.63,'pump','Pkw aufnehmen'],[.63,.90,'ratchet','Sicherung prüfen'],[.90,1,'lock','Transportbereit']]}
+ heavy:{load:[[0,.10,'air','Druckluft und Vorbereitung'],[.10,.40,'heavy','Hubbrille ausfahren'],[.40,.58,'heavy','An die Vorderachse heranfahren'],[.58,.68,'ratchet','Radhalter schließen und sichern'],[.68,.98,'heavy','Vorderachse anheben'],[.98,1,'lock','Transportbereit']],unload:[[0,.32,'heavy','Vorderräder absenken'],[.32,.42,'ratchet','Radsicherung lösen'],[.42,.60,'heavy','Hubbrille von den Rädern entfernen'],[.60,.90,'heavy','Hubbrille zurückziehen'],[.90,1,'lock','Abgeladen']]},
+ wheel:{load:[[0,.10,'chain','Vorbereiten'],[.10,.40,'pump','Hubbrille ausfahren'],[.40,.58,'pump','An die Vorderräder heranfahren'],[.58,.68,'ratchet','Radhalter schließen und sichern'],[.68,.98,'pump','Vorderachse anheben'],[.98,1,'lock','Transportbereit']],unload:[[0,.32,'pump','Vorderräder absenken'],[.32,.42,'ratchet','Radsicherung lösen'],[.42,.60,'pump','Hubbrille von den Rädern entfernen'],[.60,.90,'pump','Hubbrille zurückziehen'],[.90,1,'lock','Abgeladen']]}
 };
 function recoveryStep(type,unloading,q){
  const source=recoverySteps[type];if(!source)return null;
@@ -2123,7 +2149,7 @@ function drawSideRecovery(g,q,type,color){
   if(stage==='unload'){round(g,31,86,269,150,6,'#858d90');spriteTile(g,3,0,30,50,270,190);const brand=isSilverBase(job?.home)?logoRed:logo;if(brand.complete&&brand.naturalWidth){round(g,95,144,153,31,3,'#1b2529');g.drawImage(brand,225,363,1665,516,105,145,131,28);}}
  rect(g,0,242,900,208,'#727572');rect(g,0,343,900,107,'#5a5d5c');for(let i=0;i<1200;i++){let px=(i*67)%900,py=243+(i*97)%201;rect(g,px,py,1.3,1,i%2?'#ffffff10':'#292b2e20');}line(g,[[0,344],[900,344]],'#adb4b5',4);for(let x=25;x<900;x+=130)line(g,[[x,410],[x+56,410]],'#e4e0ce',4);
  recoveryComicBackdrop(g);recoveryDepthShadow(g,532,344,500,35);recoveryDepthShadow(g,180,344,300,30);
- if(type==='crane')sideChassis(g,ground,false);else if(!recoveryChassisSprite(g,'heavy',435,ground,390))sideChassis(g,ground,true);
+ if(type==='crane')sideChassis(g,ground,false);
  if(type==='crane'){
   const p=craneRecoveryPose(q),legend=!!chars[character]?.legend,silver=!legend&&isSilverBase(job?.home),mark=silver?logoRed:logo,accent=legend?'#dca927':silver?'#e92448':'#ffce17';
   const deckY=ground-60,bx=615,by=deckY-13;
@@ -2150,15 +2176,16 @@ function drawSideRecovery(g,q,type,color){
  }else{
   const camper=job?.special==='Wohnmobilbergung',key=camper?'build-camper-side':'lorry-side',w=355,h=camper?144:151,rear=camper?.26:.285,front=camper?.85:.805;
   const p=recoveryAxlePose(q,435,w,rear,front,295,31,87),accent=isSilverBase(job?.home)?'#df3450':'#f6c52a';
-  visibleHubbrille(g,435,ground,p,accent,true);
+  if(!recoveryChassisSprite(g,'heavy',p.mountX,ground,390))sideChassis(g,ground,true);
+  visibleHubbrille(g,p.mountX,ground,p,accent,true);
   g.save();g.translate(p.rearX,ground);g.rotate(p.angle);
-  if(extremeSprite(g,key,-rear*w,-h,w,h))paintedRollingWheels(g,extremeArt[key],-rear*w,-h,w,h,[rear,front,.83],p.approach*9);
+  if(extremeSprite(g,key,-rear*w,-h,w,h))paintedRollingWheels(g,extremeArt[key],-rear*w,-h,w,h,[rear,front,.83],p.lift*.12);
   else disabledLorrySide(g,0,0,0,color);g.restore();
-  if(p.approach>.95)visibleHubbrille(g,435,ground,p,accent,true,true);
+  if(p.capture>.01)visibleHubbrille(g,p.mountX,ground,p,accent,true,true);
   drawFullEmployee(g,850,ground+20,208,q,q>.92);
  }
- round(g,16,385,868,42,8,'#162b36dc');let caption=type==='crane'?(q<.26?'Kran positionieren':q<.7?'Pkw wird angehoben und über das Plateau bewegt':'Pkw auf dem Plateau'):(q<.35?'Hubbrille wird ausgefahren':q<.82?'Vorderachse wird angehoben':'Fahrzeug in Transportstellung');
- if(stage==='unload')caption=type==='crane'?(q>.82?'Pkw am Boden · Kran eingefahren':q>.35?'Pkw vom Plateau absenken':'Anheben und zum Stellplatz schwenken'):(q>.82?'Hubbrille eingefahren':q>.58?'Verbindung lösen':'Vorderachse kontrolliert absenken');
+ round(g,16,385,868,42,8,'#162b36dc');let caption=type==='crane'?(q<.26?'Kran positionieren':q<.7?'Pkw wird angehoben und über das Plateau bewegt':'Pkw auf dem Plateau'):(q<.58?'Hubbrille rückwärts an die Vorderachse führen':q<.68?'Radhalter schließen und sichern':q<.98?'Vorderachse wird angehoben':'Fahrzeug in Transportstellung');
+ if(stage==='unload')caption=type==='crane'?(q>.82?'Pkw am Boden · Kran eingefahren':q>.35?'Pkw vom Plateau absenken':'Anheben und zum Stellplatz schwenken'):(q>.68?'Vorderachse kontrolliert absenken':q>.58?'Radsicherung lösen':'Hubbrille zurückziehen');
  tx(g,caption,450,406,'#ffe180',16,850);
 }
 
@@ -2906,7 +2933,7 @@ function confirmNewCareer(){
 }
 function returningGameMenu(){
  const hasSave=returningPlayer||restoredMission||hasCareerProgress();
- openModal('<div class="startJourneyLayout"><div id="startJourneyControls"><div class="eyebrow">Auto Klevenz · v2.2.0</div><h2>'+(hasSave?'Willkommen zurück!':'Willkommen bei Auto Klevenz!')+'</h2><p>Wähle, wie du spielen möchtest. <strong>Je jünger du bist, desto einfacher ist das Spiel.</strong> Deine Altersgruppe bestimmt die Fahrhilfe, die Quizfragen und die Bedienung.</p>'+(hasSave?'<div class="result"><div><span>Auto Klevenz-Taler</span><b>'+taler.toLocaleString('de-DE')+'</b></div><div><span>Einsätze</span><b>'+score+'</b></div></div>'+(restoredMission&&job?'<div class="field"><span>Aktueller Auftrag</span><strong>'+job.title+'</strong></div>':''):'')+'<button id="resumeSaved" class="primary" '+(!hasSave?'disabled':'')+'>Spielstand fortsetzen</button><button id="newGame" class="'+(hasSave?'secondary':'primary')+'">Neues Spiel</button>'+(!hasSave?'<small class="companyNotice">Auf diesem Gerät ist noch kein Spielstand vorhanden.</small>':'')+ '<p class="companyNotice">Deine Altersgruppe wählst du im nächsten Schritt. Ein neues Spiel löscht deinen bisherigen Spielstand erst nach Bestätigung.</p>'+ '</div>'+startCareerOverview()+'</div>');$('modal').classList.add('startCareerModal');
+ openModal('<div class="startJourneyLayout"><div id="startJourneyControls"><div class="eyebrow">Auto Klevenz · v2.2.1</div><h2>'+(hasSave?'Willkommen zurück!':'Willkommen bei Auto Klevenz!')+'</h2><p>Wähle, wie du spielen möchtest. <strong>Je jünger du bist, desto einfacher ist das Spiel.</strong> Deine Altersgruppe bestimmt die Fahrhilfe, die Quizfragen und die Bedienung.</p>'+(hasSave?'<div class="result"><div><span>Auto Klevenz-Taler</span><b>'+taler.toLocaleString('de-DE')+'</b></div><div><span>Einsätze</span><b>'+score+'</b></div></div>'+(restoredMission&&job?'<div class="field"><span>Aktueller Auftrag</span><strong>'+job.title+'</strong></div>':''):'')+'<button id="resumeSaved" class="primary" '+(!hasSave?'disabled':'')+'>Spielstand fortsetzen</button><button id="newGame" class="'+(hasSave?'secondary':'primary')+'">Neues Spiel</button>'+(!hasSave?'<small class="companyNotice">Auf diesem Gerät ist noch kein Spielstand vorhanden.</small>':'')+ '<p class="companyNotice">Deine Altersgruppe wählst du im nächsten Schritt. Ein neues Spiel löscht deinen bisherigen Spielstand erst nach Bestätigung.</p>'+ '</div>'+startCareerOverview()+'</div>');$('modal').classList.add('startCareerModal');
  $('resumeSaved').onclick=()=>{if(hasSave)agePrompt(continueSavedGame,false,true);};
  $('newGame').onclick=()=>hasSave?confirmNewCareer():resetAndStartNewGame();if(window.GameAccount){const b=document.createElement('button');b.textContent='Spielerkonto · Code anzeigen';b.className='secondary';b.onclick=()=>window.GameAccount.manage();$('startJourneyControls').appendChild(b);}
 }

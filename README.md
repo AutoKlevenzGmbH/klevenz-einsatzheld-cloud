@@ -1,7 +1,9 @@
-# Auto Klevenz PRO 2.2.0
+# Auto Klevenz PRO 2.2.1
 Gesamtupdate für die Comic-Version, klassische Version weiterhin vorhanden. Die bestehende Cloudflare-Worker-/D1-Konfiguration bleibt unverändert. Keine Datenbankmigration.
 - Neue großformatige Comic-Phasen für Plateau, Kran, Schwerlast und Pkw-Hubbrille. Umschaltung auf die durchgehend bewegte Live-Seitenansicht; kleine zweite Ansicht und ausgewählter Fahrer.
 - Pkw und Lkw mit korrigierten Größenverhältnissen, Hubbrille mit gemeinsamer Vorderachs-Geometrie, sichtbarer Aufnahme und Absenkung.
 - Auf- und Abladen in Kronau gelb bzw. St. Leon-Rot silber/rot, Goldlegende als Live-Animation. Fahrzeugmodelle und Wetter in der Live-Ansicht.
 - Bestehende Kamera, Werkstatt, Radio, Spielstand, Bauplätze und klassische Edition bleiben erhalten.
 Installation: ZIP entpacken, Inhalte in das vorhandene GitHub-Desktop-Repository kopieren (Ordner public, src und tests erhalten), Commit und Push origin; Cloudflare-Deploy abwarten. Existierende D1-Datenbank und Secrets nicht löschen.
+
+2.2.1: vollständige Tages-Fahransicht einschließlich Fahrzeuge auf iPhone/iPad dunkler; Hubbrille mit Rückwärtsanfahrt, Radaufnahme und Sicherung vor Anheben. Keine Änderungen an Spielständen oder Datenbank.

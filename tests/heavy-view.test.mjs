@@ -15,7 +15,7 @@ for(const a of [0,Math.PI/2,Math.PI,-Math.PI/2]){
 const turn=vm.runInContext('heavyTowGeometry(500,500,.7,.25)',env);assert.equal(turn.angle,.25);
 assert.ok(Math.abs(turn.c.x+39*Math.cos(turn.angle)-turn.pivot.x)<1e-8);
 const a=vm.runInContext('heavyRecoveryPose(0,600,3.1)',env),b=vm.runInContext('heavyRecoveryPose(1,600,3.1)',env);
-assert.equal(a.deploy,0);assert.equal(b.deploy,1);assert.equal(b.tip,b.pivot);assert.ok(Math.abs(b.lorryX+39*2.15-b.pivot)<1e-8);assert.ok(a.lorryX<b.lorryX);
+assert.equal(a.deploy,0);assert.equal(b.deploy,1);assert.equal(b.tip,b.pivot);assert.ok(Math.abs(b.lorryX+39*2.15-b.pivot)<1e-8);assert.equal(a.lorryX,b.lorryX);assert.ok(a.truck>b.truck);assert.equal(b.capture,1);
 const lorry=fn('function drawLorryTop','const wrapAngle');assert.ok(!lorry.includes('drawTrafficSprite'));assert.ok(lorry.includes('g.rotate(a)'));
 assert.ok(src.includes('top.drawImage(recCV,0,0)'));assert.ok(src.includes('g.drawImage(recoveryHeavyTop,0,0,900,450'));assert.ok(src.includes('SEITENANSICHT · HUBBRILLE'));
 console.log('PASS orthographic lorry, articulation geometry, exact front axle alignment and separate overhead/side recovery views.');

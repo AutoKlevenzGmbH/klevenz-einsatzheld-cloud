@@ -8,8 +8,8 @@ for(const [mount,w,rear,front,initial,lift,travel] of [[490,118*2.35,.17,.80,245
   assert(Math.abs(p.rearX+p.base*Math.cos(p.angle)-p.frontX)<1e-8);
   assert(Math.abs(p.base*Math.sin(p.angle)+p.lift)<1e-8);
   if(q>.58)assert(Math.abs(p.frontX-p.pivot)<1e-8);
-  assert(p.rearX-rear*w>=-10);
+  assert(p.rearX-rear*w>=-10);assert.equal(p.frontX,initial);if(p.lift>0)assert.equal(p.capture,1);if(p.capture>0)assert(Math.abs(p.frontX-p.pivot)<1e-8);
  }
 }
-assert(s.includes("recoveryPresentationMode==='comic'"));assert(s.includes('visibleHubbrille(g,435,ground,p,accent,true,true)'));assert(s.includes('visibleHubbrille(g,mount,ground,p,accent,false,true)'));
+assert(s.includes("recoveryPresentationMode==='comic'"));assert(s.includes('visibleHubbrille(g,p.mountX,ground,p,accent,true,true)'));assert(s.includes('visibleHubbrille(g,p.mountX,ground,p,accent,false,true)'));
 console.log('PASS 300+ exact axle/pivot/tilt samples; both recovery display modes.');

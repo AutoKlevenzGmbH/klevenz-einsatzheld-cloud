@@ -90,14 +90,14 @@ run("job.weather='night';stage='drive';drawWeather(c,1000);job.weather='day';dra
 console.log('PASS quick pickup, unchanged full unload, exceptions, readable quiz and blank hint guards, winter and day render');
 // Update 2.0.28: Apple touch devices get subtle landscape-only exposure correction.
 run("window.navigator.userAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';window.navigator.maxTouchPoints=5");
-assert.equal(run("landscapeExposure('day')"),.15);assert(Math.abs(run("landscapeExposure('snow')")-.17)<1e-8);assert.equal(run("landscapeExposure('night')"),0);
+assert.equal(run("landscapeExposure('day')"),.26);assert(Math.abs(run("landscapeExposure('snow')")-.28)<1e-8);assert.equal(run("landscapeExposure('night')"),0);
 run("window.navigator.userAgent='Mozilla Android';window.navigator.platform='Linux';window.navigator.maxTouchPoints=5");
 assert.equal(run("landscapeExposure('day')"),0);assert.equal(run("landscapeExposure('snow')"),0);
 run("window.navigator.userAgent='Macintosh';window.navigator.platform='MacIntel';window.navigator.maxTouchPoints=5");
-assert.equal(run("landscapeExposure('day')"),.15);
-const baseIndex=src.indexOf('correctLandscapeExposure(c,job.weather)'),carIndex=src.indexOf('renderTraffic(c,trafficClock)',baseIndex),heroIndex=src.indexOf('drawPlayerVehicle(c,player.x',baseIndex);
-assert(baseIndex>0&&carIndex>baseIndex&&heroIndex>carIndex);
-console.log('PASS Apple-only map exposure, unmodified night and other platforms, before traffic and player');
+assert.equal(run("landscapeExposure('day')"),.26);
+const renderIndex=src.indexOf('function render(time)'),baseIndex=src.indexOf('correctLandscapeExposure(c,job.weather)',renderIndex),carIndex=src.indexOf('renderTraffic(c,trafficClock)',renderIndex),heroIndex=src.indexOf('drawPlayerVehicle(c,player.x',renderIndex);
+assert(carIndex>renderIndex&&heroIndex>carIndex&&baseIndex>heroIndex);assert(src.indexOf('drawWeather(c,time);correctLandscapeExposure(c,job.weather)')>heroIndex);
+console.log('PASS Apple daylight exposure after traffic, player and weather; unchanged night and other platforms');
 // Update 2.0.29 – all scheduled DK-Coding pickups off the road with access from a road node.
 run("ageBand='18+';score=130;bought=['workshop'];builtRegions=['south','east','hock','heid'];dkAnnounced=['k','s']");
 for(const node of ['wiesloch','malsch','rot','kronau','bruchsal','hambruecken']){
@@ -121,10 +121,10 @@ console.log('PASS customer parking in initial map without region unlocks');
 
 // Update 2.1.0: device-local adjustable map brightness, night and untouched platforms preserved.
 run("window.navigator.userAgent='iPhone';window.navigator.platform='iPhone';setLandscapeBrightness(null);stage='drive';help()");
-assert.equal(run('landscapeBrightness()'),85);assert(get('modal').html.includes('id="landscapeBrightness"'));assert(get('modal').html.includes('min="25" max="100"'));
+assert.equal(run('landscapeBrightness()'),74);assert(get('modal').html.includes('id="landscapeBrightness"'));assert(get('modal').html.includes('min="25" max="100"'));
 get('landscapeBrightness').oninput({target:{value:'35'}});assert.equal(run('landscapeBrightness()'),35);assert.equal(run("landscapeExposure('day')"),.65);assert.equal(run("localStorage.getItem(LANDSCAPE_BRIGHTNESS_KEY)"),'35');assert.equal(get('landscapeBrightnessValue').textContent,'35 %');
 assert.equal(run("landscapeExposure('night')"),0);
-get('landscapeBrightnessReset').onclick();assert.equal(run('landscapeBrightness()'),85);assert.equal(run("localStorage.getItem(LANDSCAPE_BRIGHTNESS_KEY)"),null);
+get('landscapeBrightnessReset').onclick();assert.equal(run('landscapeBrightness()'),74);assert.equal(run("localStorage.getItem(LANDSCAPE_BRIGHTNESS_KEY)"),null);
 run("window.navigator.userAgent='Android';window.navigator.platform='Linux';setLandscapeBrightness(null)");assert.equal(run('landscapeBrightness()'),100);assert.equal(run("landscapeExposure('day')"),0);
 run("setLandscapeBrightness(1)");assert.equal(run('landscapeBrightness()'),25);run("setLandscapeBrightness(130)");assert.equal(run('landscapeBrightness()'),100);
 console.log('PASS stronger Apple exposure, slider controls, storage, reset, clamp and other devices');
