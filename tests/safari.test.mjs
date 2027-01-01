@@ -14,5 +14,5 @@ for(const edition of ['classic','comic']){
 }
 const menu=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 assert(menu.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
-assert(menu.includes('Update 2.0.17'));
+assert(menu.includes('Update 2.0.19'));
 console.log('PASS Safari viewport listener, performance settings, touch fallback integration, safe-area menu.');

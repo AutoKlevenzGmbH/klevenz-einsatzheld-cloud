@@ -1,4 +1,8 @@
-# Auto Klevenz PRO – Release 2.0.17
+2.0.19 – Radio: Button „Unsere Songs herunterladen“ mit vier separaten MP3-Downloads. Alle Songs sind auch ohne aktivierten Ton herunterladbar.
+
+2.0.19 – Comic-Kranbergung: separat animierte Kransegmente, Stützfüße, synchronisierte Drauf- und Seitenansicht, niedrigeres Plateau.
+
+# Auto Klevenz PRO – Release 2.0.19
 Siehe README-UPDATE-2.0.txt für das vollständige Update, Installationsanleitung und Änderungen. Classic und PRO bleiben verfügbar; Cloudflare D1 und ADMIN_TOKEN bleiben bestehen. Die Veröffentlichung der vier bereitgestellten Songs setzt ausreichende Nutzungsrechte voraus.
 
 Neu 2.0.12 – AUTO KLEVENZ PRO:

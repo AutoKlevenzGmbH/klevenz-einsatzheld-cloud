@@ -1,13 +1,17 @@
-AUTO KLEVENZ PRO | Vollständiges Cloudflare-Update 2.0.17
+2.0.19 – Radio: Button „Unsere Songs herunterladen“ mit vier separaten MP3-Downloads. Alle Songs sind auch ohne aktivierten Ton herunterladbar.
+
+2.0.19 – Comic-Kranbergung: separat animierte Kransegmente, Stützfüße, synchronisierte Drauf- und Seitenansicht, niedrigeres Plateau.
+
+AUTO KLEVENZ PRO | Vollständiges Cloudflare-Update 2.0.19
 1. ZIP entpacken. In GitHub Desktop das bestehende Repository für klevenz-einsatzheld-cloud öffnen.
 2. Inhalt des ZIP (public, src, tests, wrangler.jsonc, package.json, schema.sql, README-Dateien, .gitignore) in den Repository-Hauptordner kopieren. Vorhandene Dateien ersetzen. Den .git-Ordner nicht löschen.
-3. Summary: Update 2.0.17 - Auto Klevenz PRO Radio und Motorstart
+3. Summary: Update 2.0.19 - Auto Klevenz PRO Radio und Motorstart
 4. Commit to main, Push origin. Cloudflare Deploy grün abwarten.
 5. Spiel starten: https://klevenz-einsatzheld-cloud.dennisselecta.workers.dev/
 6. PRO auswählen. Im Ladebildschirm mit Ton starten, Motorstart prüfen. Im Spiel ♫ öffnen und 4 Titel, Lautstärke und Radio AUS testen. Auf- und Abladen: Musik läuft leiser weiter. Classic mit bisherigem Konto prüfen.
 Keine D1-Neuinitialisierung! Die vorhandene Datenbank und ADMIN_TOKEN in Cloudflare bleiben unverändert. Kein neuer Worker nötig.
 Hinweis: Die vier Musikdateien werden nicht beim ersten Laden des Service Workers vorab heruntergeladen; sie laden bei Wiedergabe. Die ZIP-Datei enthält die Originaldateien.
-Neue PRO-Version: 2.0.17. Classic unverändert. Online-Konten, Admin-Statistik und bestehende Spielstände unverändert im Code.
+Neue PRO-Version: 2.0.19. Classic unverändert. Online-Konten, Admin-Statistik und bestehende Spielstände unverändert im Code.
 17 lokale automatisierte Tests prüfen Programmlogik und API mit Testdaten (alle bestanden). Kein Live-Deploy und kein Browser- oder Mobilgerät-Praxistest.
 
 NEU seit 2.0.12:

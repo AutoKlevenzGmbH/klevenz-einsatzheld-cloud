@@ -2,7 +2,7 @@ function previewAsset(path){return (window.AK_PREVIEW_ASSETS||{})[path]||path;}
 
 'use strict';
 // Bump the version and adjust the short release note for each new build.
-const GAME_RELEASE={version:'2.0.17',note:'AUTO KLEVENZ PRO · Auto Klevenz Radio läuft jetzt auch beim Auf- und Abladen weiter. Die Musik passt sich automatisch an die Hydraulik an.'};
+const GAME_RELEASE={version:'2.0.19',note:'Neue Comic-Krananimation in Silber und Gelb · alle vier Radio-Songs als MP3 herunterladbar'};
 const GAME_VERSION_KEY='ak-comic-pro-last-played-version';
 function compareGameVersions(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d);}return 0;}
 function detectGameUpdate(){try{
@@ -220,7 +220,7 @@ function trafficIndex(color){
 }
 // Original orthographic comic artwork, isolated sprites. Geometry remains in world units.
 const extremeArt={};
-for(const name of ['door-original','crane-yellow','crane-silver','crane-gold','courtyard','round-garden','garage','solar','pickup-yellow','pickup-silver','car-dark','car-red','car-blue','car-white','flat-yellow','flat-silver','flat-gold','crane-atlas','roof-red','roof-brown','roof-gray','roof-industrial','tree-one','tree-two','garden','hedge','recovery-wheel','recovery-wheel-yard','carrier-side-yellow','carrier-side-silver','side-car-white','side-car-blue','side-car-red','side-car-dark','carrier-top-trailer','carrier-top-truck','chassis-yellow','chassis-silver','lorry-side','heavy-top-yellow','heavy-top-silver','lorry-top','service-top-yellow','service-top-silver','camper-top']){
+for(const name of ['crane-boom','crane-jib','crane-base','crane-foot','door-original','crane-yellow','crane-silver','crane-gold','courtyard','round-garden','garage','solar','pickup-yellow','pickup-silver','car-dark','car-red','car-blue','car-white','flat-yellow','flat-silver','flat-gold','crane-atlas','roof-red','roof-brown','roof-gray','roof-industrial','tree-one','tree-two','garden','hedge','recovery-wheel','recovery-wheel-yard','carrier-side-yellow','carrier-side-silver','side-car-white','side-car-blue','side-car-red','side-car-dark','carrier-top-trailer','carrier-top-truck','chassis-yellow','chassis-silver','lorry-side','heavy-top-yellow','heavy-top-silver','lorry-top','service-top-yellow','service-top-silver','camper-top']){
  const img=new Image();extremeArt[name]=img;img.src=previewAsset('/extreme/'+name+'.webp');
 }
 function extremeSprite(g,id,x,y,w,h){const img=extremeArt[id];if(!img?.complete||!img.naturalWidth)return false;g.drawImage(img,x,y,w,h);return true;}
@@ -1015,6 +1015,60 @@ function drawCarrierRecovery(g,q){
  round(g,20,16,860,48,7,'#162a34ed');tx(g,unloading?'ABLADEN · ZIEL '+(job.carrierIndex+1)+' VON 4':'ACHT-WAGEN-AUTOTRANSPORTER · BELADEN',450,39,'#ffe05a',20,900);
  round(g,18,390,690,40,7,'#172a35ed');tx(g,count+' / 8 Pkw auf dem Zug · '+(unloading?'Je zwei Pkw übergeben':'Fahrzeuge verladen und sichern'),360,410,'#ffe05a',14,850);
 }
+// Live articulated crane, identical load/unload timing in both orthographic views.
+function craneRecoveryPose(q){
+ const p=Math.max(0,Math.min(1,q)),spread=ease(p/.16)*ease((1-p)/.14),
+  move=ease((p-.32)/.34),lift=ease((p-.16)/.18)*(1-ease((p-.66)/.18));
+ return {p,spread,move,lift,attached:p>=.16&&p<=.84};
+}
+function cranePart(g,id,x,y,xx,yy,thick,legend=false){
+ const len=Math.hypot(xx-x,yy-y);if(len<2)return;
+ g.save();g.translate(x,y);g.rotate(Math.atan2(yy-y,xx-x));
+ if(legend)g.filter='sepia(.9) saturate(1.7)';
+ const ok=extremeSprite(g,id,-thick*.19,-thick/2,len+thick*.38,thick);
+ g.restore();
+ if(!ok){
+  g.save();g.translate(x,y);g.rotate(Math.atan2(yy-y,xx-x));
+  const met=g.createLinearGradient(0,-thick/2,0,thick/2);
+  for(const [v,c] of [[0,'#ffb6a2'],[.18,'#c63532'],[.5,'#942b28'],[.8,'#5b2224'],[1,'#2c3039']])met.addColorStop(v,c);
+  round(g,-2,-thick*.40,len+4,thick*.8,4,'#212a30');round(g,0,-thick*.35,len,thick*.64,3,met);
+  round(g,len*.22,-thick*.20,len*.60,thick*.13,2,'#ced4d8');for(const off of [0,len]){circle(g,off,0,thick*.22,'#202830');circle(g,off,0,thick*.12,'#bac5ce');}g.restore();
+ }
+}
+function craneBaseArt(g,x,y,w,legend=false){
+ g.save();if(legend)g.filter='sepia(.9) saturate(1.7)';
+ const ok=extremeSprite(g,'crane-base',x-w/2,y-w/2,w,w);g.restore();
+ if(!ok){circle(g,x,y,w/2,'#222c35');circle(g,x,y,w*.40,'#b82e35');circle(g,x,y,w*.22,'#84949f');}
+}
+function craneFootArt(g,x,y,w,h,legend=false){
+ g.save();if(legend)g.filter='sepia(.9) saturate(1.7)';
+ const ok=extremeSprite(g,'crane-foot',x-w/2,y-h,w,h);g.restore();
+ if(!ok){round(g,x-w*.2,y-h,w*.4,h,4,'#343c42');round(g,x-w*.07,y-h*.65,w*.14,h*.6,2,'#c3cad0');round(g,x-w/2,y-5,w,5,2,'#363d40');}
+}
+function drawCraneRecoveryOverhead(g,stageQ,x,y,scale,color){
+ const p=craneRecoveryPose(stageQ),legend=!!chars[character]?.legend,silver=!legend&&isSilverBase(job?.home),mark=silver?logoRed:logo;
+ // Use the unrigged comic flatbed chassis so the folded crane isn't duplicated below the moving crane.
+ drawTruck(g,x,y,0,'flatbed',false,color,scale,job?.home,legend);
+ const bx=x+25,by=y,carX=155+(x-55-155)*p.move,carY=y+45*(1-p.move);
+ if(p.spread>.03)for(const side of [-1,1]){
+  const footY=y+side*(36+39*p.spread);
+  cranePart(g,'crane-jib',bx-8,y+side*25,bx-8,footY,14,legend);
+  craneBaseArt(g,bx-8,footY,17,legend);
+ }
+ const tipX=bx+(carX-bx)*p.spread,tipY=by+(carY-by)*p.spread;
+ const elbowX=bx+(tipX-bx)*.48,elbowY=by+(tipY-by)*.48-49*p.spread;
+ // A transport-position boom lies neatly along the plateau.
+ const endX=p.spread*tipX+(1-p.spread)*(bx-98),endY=p.spread*tipY+(1-p.spread)*by;
+ const jointX=p.spread*elbowX+(1-p.spread)*(bx-48),jointY=p.spread*elbowY+(1-p.spread)*by;
+ craneBaseArt(g,bx,by,39,legend);
+ cranePart(g,'crane-boom',bx,by,jointX,jointY,26,legend);
+ cranePart(g,'crane-jib',jointX,jointY,endX,endY,21,legend);
+ circle(g,carX+7*p.lift,carY+14*p.lift,26+p.lift*9,'#14293344');
+ drawCar(g,carX,carY,0,color,2.4+.22*p.lift);
+ if(p.attached){for(const [dx,dy] of [[-25,-12],[-25,12],[25,-12],[25,12]])line(g,[[endX,endY],[carX+dx,carY+dy]],'#e4e9e9',1.8);craneBaseArt(g,endX,endY,12,legend);}
+ freePlatformLogo(g,mark,x-104,y,20,35,Math.PI/2);
+ drawWorkingEmployee(g,x+112,y+78,stageQ,true);
+}
 function drawRecoveryScene(q){if(truck?.id==='carrier'){drawCarrierRecovery(rg,q);$('recoverPct').textContent=Math.round(q*100)+'%';$('recoverBar').style.width=q*100+'%';$('recoverStatus').textContent=stage==='unload'?'Zwei Fahrzeuge werden übergeben':'Acht Pkw werden verladen';return;}
  let g=rg,ww=recCV.width,hh=recCV.height,type=truck?.id||'flatbed',color=job.color,stageQ=stage==='unload'?1-q:q,part=ease(stageQ),x=600,y=240,scale=3.1;
  rect(g,0,0,ww,hh,'#526169');rect(g,0,0,ww,72,'#b3b9ab');rect(g,0,72,ww,9,'#d7d4be');rect(g,0,388,ww,62,'#849b72');rect(g,0,380,ww,8,'#d0d1bf');
@@ -1026,7 +1080,7 @@ function drawRecoveryScene(q){if(truck?.id==='carrier'){drawCarrierRecovery(rg,q
  else tx(g,'ABGESICHERTER EINSATZBEREICH',ww/2,36,'#293b43',18,850);
  for(let [px,py] of [[45,91],[853,91],[45,367],[853,367]]){circle(g,px+2,py+3,10,'#27353e65');circle(g,px,py,8,'#ef8d28');circle(g,px,py,4,'#fff1c7');}
  // Transport vehicle remains stationary; the disabled vehicle is animated between ground and bed.
- drawTruck(g,x,y,0,type,false,color,scale,job?.home,!!chars[character]?.legend);
+ if(type!=='crane')drawTruck(g,x,y,0,type,false,color,scale,job?.home,!!chars[character]?.legend);
  if(type==='flatbed'){
  const pose=flatbedGeometry(q,stage==='unload'),legend=!!chars[character]?.legend,silver=!legend&&isSilverBase(job?.home),accent=legend?'#dca927':silver?'#e92448':'#ffce17',mark=silver?logoRed:logo;
  const rear=x-125,head=x+42,shift=pose.deploy*52,bedLeft=rear-shift,bedW=head-rear,bedH=74;
@@ -1043,8 +1097,7 @@ function drawRecoveryScene(q){if(truck?.id==='carrier'){drawCarrierRecovery(rg,q
  if(q>.30&&q<.74&&pose.deploy>.1)line(g,[[bedLeft+bedW-5,y],[carX+45,y]],'#d5d9d4',2.4);
  drawCar(g,carX,y,0,color,2.4);
  }else if(type==='crane'){
- let t=ease((stageQ-.18)/.57),lift=Math.sin(Math.PI*t)*35,carX=155+t*(x-54-155),carY=y+45*(1-t)-lift;
- line(g,[[x+22,y],[x-85,y+54],[carX,carY]],'#273b45',17);line(g,[[x+22,y],[x-85,y+54],[carX,carY]],'#edbc1e',10);circle(g,carX+lift*.35,carY+lift*.6,29,'#14293344');drawCar(g,carX,carY,0,color,2.4+lift*.011);
+ drawCraneRecoveryOverhead(g,stageQ,x,y,scale,color);
  }else if(type==='wheel'){
  const pose=wheelRecoveryPose(stageQ,x,scale);
  if(pose.deploy>0){line(g,[[pose.rear,y],[pose.tip,y]],'#26333a',15);line(g,[[pose.rear,y],[pose.tip,y]],'#d6dce0',8);round(g,pose.tip-5,y-29,10,58,3,'#435059');rect(g,pose.tip-6,y-29,12,8,'#ffb327');rect(g,pose.tip-6,y+21,12,8,'#ffb327');}drawCar(g,pose.carX,y,0,color,2.4);
@@ -1695,15 +1748,28 @@ function drawSideRecovery(g,q,type,color){
  rect(g,0,242,900,208,'#727572');rect(g,0,343,900,107,'#5a5d5c');for(let i=0;i<1200;i++){let px=(i*67)%900,py=243+(i*97)%201;rect(g,px,py,1.3,1,i%2?'#ffffff10':'#292b2e20');}line(g,[[0,344],[900,344]],'#adb4b5',4);for(let x=25;x<900;x+=130)line(g,[[x,410],[x+56,410]],'#e4e0ce',4);
  sideChassis(g,ground,type==='heavy');
  if(type==='crane'){
-  round(g,318,deck-9,290,13,3,'#748e99');line(g,[[320,deck-5],[605,deck-5]],chars[character]?.legend?'#dca927':isSilverBase(job?.home)?'#e92448':'#ffca19',4);
-  let move=ease((q-.26)/.37),rise=ease((q-.08)/.22),lower=ease((q-.70)/.25),x=155+move*300,carY=ground-13-rise*180+lower*(deck-13-(ground-13-180));
-  let armX=520-75*move,armY=102-17*rise;
-   // Outriggers and stabilizing feet remain down while the crane moves.
-   let stabilise=Math.max(0,Math.min(1,q*12,(1-q)*12)); 
-   for(const ox of [342,582]){line(g,[[ox,ground-46],[ox-18,ground-46],[ox-18,ground-46+46*stabilise]],'#242e32',10);rect(g,ox-30,ground-4,24,4,'#c2bfb0');rect(g,ox-22,ground-33,8,7,'#e66932');}
-   circle(g,584,deck-15,15,'#2d434d');line(g,[[584,deck-15],[armX,armY],[x,armY]],'#273d48',18);line(g,[[584,deck-15],[armX,armY],[x,armY]],'#454b4d',12);line(g,[[584,deck-15],[armX,armY],[x,armY]],'#768184',2);
-  line(g,[[x,armY],[x,Math.max(armY+6,carY-52)]],'#e9edf0',2.5);if(q>.06&&q<.97){line(g,[[x,carY-52],[x-33,carY-25],[x+33,carY-25],[x,carY-52]],'#d6e0e2',2);}
-  sideCar(g,x,carY,0,color,1.05);drawWorkingEmployee(g,780,ground-1,q);
+  const p=craneRecoveryPose(q),legend=!!chars[character]?.legend,silver=!legend&&isSilverBase(job?.home),mark=silver?logoRed:logo,accent=legend?'#dca927':silver?'#e92448':'#ffce17';
+  const deckY=ground-60,bx=615,by=deckY-13;
+  // Close the gap to the detailed chassis with a shallow metal deck.
+  const metal=g.createLinearGradient(0,deckY,0,deckY+13);metal.addColorStop(0,'#cfd7dc');metal.addColorStop(.4,'#687a84');metal.addColorStop(1,'#28343d');
+  round(g,307,deckY,317,12,3,metal);line(g,[[310,deckY+1],[620,deckY+1]],accent,3);
+  for(let i=316;i<620;i+=13){line(g,[[i,deckY+5],[i+5,deckY+8]],'#d2dce0',1.2);}
+  if(p.spread>.03)for(const ox of [350,594])craneFootArt(g,ox,ground-3,26,12+54*p.spread,legend);
+  const x=155+277*p.move,carY=ground-15+(deckY-ground)*p.move-111*p.lift;
+  const tipX=bx+(x-bx)*p.spread,tipY=by-194*p.spread;
+  const endX=tipX-(1-p.spread)*128,endY=tipY;
+  const armX=bx+(endX-bx)*.37,armY=by+(endY-by)*.86-28*p.spread;
+  craneBaseArt(g,bx,by,39,legend);
+  cranePart(g,'crane-boom',bx,by,armX,armY,30,legend);
+  cranePart(g,'crane-jib',armX,armY,endX,endY,24,legend);
+  if(p.attached){
+   const hookY=carY-58;line(g,[[endX,endY],[x,hookY]],'#20262b',4);line(g,[[endX,endY],[x,hookY]],'#dbe2e3',1.8);
+   for(const dx of [-41,41]){line(g,[[x,hookY],[x+dx,carY-23]],'#2a3237',4);line(g,[[x,hookY],[x+dx,carY-23]],'#e0c58a',2);}
+   craneBaseArt(g,x,hookY,13,legend);
+  }
+  sideCar(g,x,carY,0,color,1.30);
+  doorLogo(g,mark,703,ground-74,46);
+  drawFullEmployee(g,826,ground+3,126,q,q>.92);
  }else{
   let deploy=ease((q-.08)/.27),lift=ease((q-.38)/.43)*25;
   round(g,325,ground-92,280,42,7,isSilverBase(job?.home)?'#c2cbd0':'#f3c322');rect(g,337,ground-78,116,22,'#425c65');tx(g,'SCHWERLAST',505,ground-70,'#293943',13,850);line(g,[[495,ground-95],[535,ground-145],[584,ground-95]],'#233a46',15);
@@ -1933,6 +1999,12 @@ function bindRadioUI(){
  $('radioPrev').onclick=()=>radioNext(-1);$('radioNext').onclick=()=>radioNext(1);
  $('radioShuffle').onclick=()=>{radioShuffle=!radioShuffle;saveRadio();updateMusicToggle();};
  $('radioTrackSelect').onchange=e=>radioSelect(Number(e.target.value));
+ // User-provided radio songs are offered individually without changing playback.
+ const downloads=$('radioDownloads'),downloadList=$('radioDownloadList');
+ if(downloads&&downloadList){downloads.onclick=()=>{downloadList.hidden=!downloadList.hidden;downloads.setAttribute('aria-expanded',String(!downloadList.hidden));};
+  radioTracks.forEach((track,i)=>{const a=$('radioDownload'+(i+1));if(a){a.href=previewAsset(track.path);a.download='Auto Klevenz PRO - Titel '+String(i+1).padStart(2,'0')+'.mp3';}});
+ }
+
  $('radioVolume').oninput=e=>{proAudio.music=Math.max(0,Math.min(1,Number(e.target.value)/100));saveProAudio();saveRadio();radioVolumeTarget=-1;setMusicGain(musicLevel());updateMusicToggle();};
  document.addEventListener('pointerdown',e=>{if(!$('radioPanel').hidden&&!e.target?.closest?.('#radioPanel,#radioToggle'))closeRadioPanel();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('radioPanel').hidden)closeRadioPanel();});
