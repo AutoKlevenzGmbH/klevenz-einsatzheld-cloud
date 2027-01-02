@@ -1,0 +1,6 @@
+AUTO KLEVENZ PRO – Update 2.2.21
+Basis: vollständiges Update 2.2.20; alle 51 Comic-Filme und 27 Radio-Titel unverändert.
+Neue Spiel-Maximalgeschwindigkeiten (leer / beladen, km/h): Pannenhilfe 100 / nicht zutreffend; Plateau 90 / 75; Hubbrille 95 / 70; Kran 85 / 65; Schwerlast 80 / 55; Acht-Wagen-Transporter 80 / 60.
+Handy-Joystick und Tastatur erreichen dieselben Höchstgeschwindigkeiten. Die Beschleunigung ist fahrzeug- und lastabhängig; Kurven reduzieren das Tempo insbesondere beladen. Motorupgrade und Tuning: bis zu 12 % kombiniert, Goldene Legende ohne Upgrades +5 %; Regen/Nebel/Sturm -10 %, Schnee -20 %. Betriebshof 15 km/h. Im Kindermodus bleiben die bisherigen niedrigeren mobilen Geschwindigkeiten erhalten, inklusive angepasster Fahrhilfe. Verkehrsfahrzeuge haben getrennte Geschwindigkeitsprofile für Traktor, Lkw, Transporter und Pkw. Vorhandene Verkehrsregeln/Strafen bleiben aktiv.
+Geprüft mit simulierter Spielphysik: sechs Fahrzeuge, beide Standortfarben, beide Bedienarten, Last, Wetter, Tuning, Legende, Kindermodus, Kurven und Verkehr. Kein echter iPhone-Praxistest oder Live-Deployment.
+GitHub Desktop: ZIP entpacken; Inhalt in vorhandenes Repository kopieren, ersetzen, Commit und Push origin. .git nicht löschen. Worker und Datenbank unverändert.

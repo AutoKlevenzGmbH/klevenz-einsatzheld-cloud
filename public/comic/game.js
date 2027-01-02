@@ -339,25 +339,63 @@ function recoveryFilmKey(j,type,unloading,idx,legend=false,sport=false){
  return ['flatbed','crane','wheel','heavy'].includes(type)?type+(unloading?'-unload':'-load'):null;
 }
 function repairFilmKey(task){return ({dpf:'dpf',lock:'lock',lostkey:'lostkey',key:'lostkey',keyprogram:'lostkey',ecu:'ecu',elv:'elv'})[task?.id]||null;}
+// A persistent character panel uses the selected driver, not a pre-rendered film actor.
+function filmHeroMarkup(base){
+ const hero=chars[character],name=hero?.custom?(profileName||hero.name):hero?.name||'Auto Klevenz';
+ const portrait=hero?.legend?charPic(character):uniformPortrait(rawCharPic(character),'portrait',base);
+ return '<aside class="approvedHero" data-film-base="'+(isSilverBase(base)?'s':'k')+'"><div class="filmHeroPortrait">'+portrait+'</div><strong>'+escapeSuccessName(name)+'</strong><span>Dein Einsatzheld</span></aside>';
+}
+function filmCrop(key){return key==='build'?'build':key==='grill'?'grill':key?.startsWith('crane-')?'crane':'standard';}
 function filmMarkup(key,base){
  const f=approvedFilm(key,base);if(!f)return '';
- return '<figure class="approvedFilm"><video muted playsinline autoplay controls preload="metadata" src="'+f.path+'"></video><figcaption>Comic-Film · Beispielsituation</figcaption></figure>';
+ return '<figure class="approvedFilm" data-film-seconds="'+f.seconds+'"><div class="approvedFilmMedia"><div class="filmCrop" data-crop="'+filmCrop(key)+'"><video muted playsinline autoplay disablepictureinpicture disableremoteplayback preload="auto" src="'+f.path+'"></video></div></div>'+filmHeroMarkup(base)+'</figure>';
+}
+function stopModalFilms(){
+ $('modal').querySelectorAll('figure.approvedFilm').forEach(figure=>{
+ const v=figure.querySelector('video');clearTimeout(figure.filmWatchdog);
+ if(v){v.onended=v.onerror=null;v.pause();v.removeAttribute('src');v.load();}
+ });
+}
+function bindApprovedModalFilms(){
+ $('modal').querySelectorAll('figure.approvedFilm').forEach(figure=>{
+ const v=figure.querySelector('video');if(!v)return;
+ function finish(ok){
+ if(figure.dataset.finished)return;
+ clearTimeout(figure.filmWatchdog);figure.dataset.finished=ok?'yes':'error';figure.hidden=true;v.pause();
+ if(ok&&figure.filmContinue)figure.filmContinue();
+ }
+ v.onended=()=>finish(true);v.onerror=()=>finish(false);
+ figure.filmWatchdog=setTimeout(()=>finish(false),(Number(figure.dataset.filmSeconds)||15)*1000+12000);
+ Promise.resolve(v.play()).catch(()=>finish(false));
+ });
+}
+function filmAutoContinue(id){
+ const button=$(id),figure=$('modal').querySelector('figure.approvedFilm');if(!figure||!button)return;
+ const advance=()=>setTimeout(()=>{
+ if(button.isConnected!==false&&!$('modalback').hidden&&!button.disabled)button.click();
+ },700);
+ figure.filmContinue=advance;if(figure.dataset.finished==='yes')advance();
 }
 function stopApprovedRecoveryFilm(){
- const v=$('approvedRecoveryVideo');if(v){v.onerror=null;v.pause();v.removeAttribute('src');v.load();v.hidden=true;}
+ const v=$('approvedRecoveryVideo');if(v){clearTimeout(v.filmWatchdog);v.onended=v.onerror=null;v.pause();v.removeAttribute('src');v.load();v.hidden=true;}
+ $('approvedRecoveryCrop').hidden=true;$('recovery').classList.remove('filmActive');
 }
 function startApprovedRecoveryFilm(){
  const v=$('approvedRecoveryVideo'),status=$('approvedRecoveryFallback');if(!v||!status)return;
  stopApprovedRecoveryFilm();
+ $('approvedRecoveryHero').innerHTML=filmHeroMarkup(job?.home);
  const key=recoveryFilmKey(job,truck?.id,stage==='unload',mainIndex,!!chars[character]?.legend,tuningEquipped('wheel'));
  const f=approvedFilm(key,job?.home);
- status.hidden=!!f;v.hidden=!f;
+ status.hidden=!!f;v.hidden=!f;const crop=$('approvedRecoveryCrop');crop.dataset.crop=filmCrop(key);crop.hidden=!f;
  if(!f)return;
- // The approved film is pre-rendered. The actual driver remains in the header.
  loadTime=Math.max(loadTime,Math.ceil(f.seconds*1000));
- v.onerror=()=>{v.hidden=true;status.hidden=false;};
+ $('recovery').classList.add('filmActive');
+ function hideFilm(){clearTimeout(v.filmWatchdog);v.hidden=true;crop.hidden=true;status.hidden=false;$('recovery').classList.remove('filmActive');v.pause();}
+ v.onerror=hideFilm;
+ v.onended=()=>{hideFilm();if(stage==='unload'){if(!unloadBefore){unloadBefore=captureSimPhoto();playPhotoSound();}recElapsed=Math.max(recElapsed,cameraTime+loadTime);}else recElapsed=Math.max(recElapsed,loadTime);};
+ v.filmWatchdog=setTimeout(hideFilm,loadTime+12000);
  v.src=f.path;v.muted=true;v.playsInline=true;
- Promise.resolve(v.play()).catch(()=>{});
+ Promise.resolve(v.play()).catch(hideFilm);
 }
 function syncApprovedRecoveryFilm(){
  const v=$('approvedRecoveryVideo');if(!v||v.hidden||!v.getAttribute('src'))return;
@@ -365,7 +403,7 @@ function syncApprovedRecoveryFilm(){
  else if(v.paused&&!v.ended&&v.readyState>=2)Promise.resolve(v.play()).catch(()=>{});
 }
 
-const GAME_RELEASE={version:'2.2.19',note:"NEU: 51 freigegebene Comic-Filme, sechs Radiosender, 27 Lieder und Nederlands."};
+const GAME_RELEASE={version:'2.2.22',note:"NEU: Ausgewogene Höchstgeschwindigkeiten für entspanntes Fahren."};
 const GAME_VERSION_KEY='ak-comic-pro-last-played-version';
 function compareGameVersions(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d);}return 0;}
 function detectGameUpdate(){try{
@@ -1349,14 +1387,14 @@ function drawNavigationMini(t){
 function updateStats(){$('taler').textContent=taler.toLocaleString('de-DE');$('score').textContent=score;$('level').textContent=1+Math.floor(score/3);}
 const labels=['Annahme','Kundenkontakt','Fahrzeugwahl','Anfahrt','Einsatz','Rücktransport','Abschluss'];const stateIdx={offer:0,call:1,vehicle:2,drive:3,scene:4,recover:4,return:5,unload:5,complete:6};
 function updateUI(){updateDispatcherHeader();updateBranchBrand();updateDriver();updateStats();$('jobid').textContent=(side?'ZWISCHENAUFTRAG':'AUFTRAG')+' · '+String(mainIndex+1).padStart(3,'0');$('jobtitle').textContent=job.title;$('jobdesc').textContent=job.brief;$('jobloc').textContent=isScheduledWorkshopPickup(job)?nodes[job.node][2]+' · Kundenparkplatz':job.where;$('jobvehicle').textContent=customerVehicleDescription(job);$('jobreward').textContent=job.reward+' KT';$('status').textContent=({offer:'Neu',call:'Angenommen',vehicle:'Fahrzeugwahl',drive:'Anfahrt',scene:'Am Einsatzort',recover:'Bergung',return:'Rückfahrt',unload:'Abladen',complete:'Abgeschlossen'})[stage];let idx=stateIdx[stage];$('timeline').innerHTML=labels.map((v,i)=>'<div class="step '+(i<idx?'done':i===idx?'current':'')+'"><span class="dot">'+(i<idx?'✓':i+1)+'</span><span>'+v+'</span></div>').join('');$('panelaction').textContent=({offer:'Auftrag öffnen',call:'Kunden anrufen',vehicle:'Einsatzfahrzeug wählen',drive:'Auftragsdetails',scene:'Einsatz fortsetzen',recover:'Einsatz läuft',return:'Auftragsdetails',unload:'Einsatz läuft',complete:'Nächster Auftrag'})[stage];$('panelaction').disabled=['recover','unload'].includes(stage);$('routeLabel').textContent=truck?truck.name+' · '+chars[character].name:'Kronau · Bruchsal · St. Leon-Rot';$('navline').textContent=side?'Zwischenauftrag aktiv – ursprünglicher Auftrag bleibt gespeichert.':'Richtungspfeil und Entfernung zeigen das nächste Ziel. Die befahrbare Comic-Karte ist eine fiktive Interpretation der Region.';saveCheckpoint();}
-function openModal(html){if(typeof radioPlayer!=='undefined'){closeRadioPanel();hideRadioHint();}resetJoystick();stopKidAuto();missionPreview=null;construction=null;workshopWork=null;paused=true;keys={};touch={};resetDrive();document.querySelectorAll('.held').forEach(e=>e.classList.remove('held'));$('modal').classList.remove('proBriefModal','startCareerModal');$('modal').innerHTML=html;$('modal').scrollTop=0;$('modalback').hidden=false;dialogueForModal(html);}
+function openModal(html){if(typeof radioPlayer!=='undefined'){closeRadioPanel();hideRadioHint();}resetJoystick();stopKidAuto();missionPreview=null;construction=null;workshopWork=null;paused=true;keys={};touch={};resetDrive();document.querySelectorAll('.held').forEach(e=>e.classList.remove('held'));$('modal').classList.remove('proBriefModal','startCareerModal');stopModalFilms();$('modal').innerHTML=html;$('modal').scrollTop=0;$('modalback').hidden=false;bindApprovedModalFilms();dialogueForModal(html);}
 // Return through the existing mission/award continuation, never discard an unlocked item.
 function openUnlockModal(html,onReturn){
  openModal('<div class="unlockReturnBar"><button id="unlockReturnGame" class="primary" type="button">← Zurück zum Spiel</button></div>'+html);
  const button=$('unlockReturnGame');
  button.onclick=()=>{if(button.disabled)return;button.disabled=true;onReturn();};
 }
-function closeModal(){missionPreview=null;stopDialogue();paused=false;$('modalback').hidden=true;last=performance.now();if(['drive','return'].includes(stage))showRadioHint();}
+function closeModal(){stopModalFilms();missionPreview=null;stopDialogue();paused=false;$('modalback').hidden=true;last=performance.now();if(['drive','return'].includes(stage))showRadioHint();}
 function flash(msg){if(!String(msg??'').trim()){$('flash').classList.remove('show');showCompactMessage('');return;}showCompactMessage(msg);$('flash').textContent=msg;$('flash').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('flash').classList.remove('show'),2500);}
 function nextMain(){if(maybeBuild(()=>nextMain()))return;if($("splash").hidden&&(maybeEnterpriseAward(()=>nextMain())||announceLegend(()=>nextMain())||announceDk(()=>nextMain())||maybeMechanicUpdate(()=>nextMain())||maybeCollection(()=>nextMain())))return;setMainDispatcher();resetTrip();job=selectMainJob();stage='offer';truck=null;selected=null;penalty=0;side=false;suspended=null;sideOffered=false;driveSeconds=0;updateUI();offerMission();}
 
@@ -1398,7 +1436,7 @@ const tuningParts=[
  {id:'bumper',name:'Sportstoßfänger',need:12,cost:450,desc:'Dunkle Front und Heck'},
  {id:'tyres',name:'Breitreifen',need:16,cost:500,desc:'Breitere Radhäuser und Reifen'},
  {id:'paint',name:'Speziallackierung',need:22,cost:750,desc:'Standortfarben mit dunklen Akzenten'},
- {id:'engine',name:'Motorupgrade',need:30,cost:1200,desc:'Schnellere Beschleunigung'},
+ {id:'engine',name:'Motorupgrade',need:30,cost:1200,desc:'Schnellere Beschleunigung und moderat mehr Endgeschwindigkeit'},
  {id:'winch',name:'Verstärkte Seilwinde',need:45,cost:1500,desc:'Kürzere Verladezeit'},
  {id:'hydraulics',name:'Hydraulikupgrade',need:60,cost:2000,desc:'Schnellere simulierte Hydraulik'}
 ];
@@ -1601,8 +1639,17 @@ for(const [i,n] of ['kirrlach','hambruecken','rot'].entries()){const e=edgeList.
 function npcCoord(v){let A=nodes[v.e.from],B=nodes[v.e.to],dx=B[0]-A[0],dy=B[1]-A[1],d=v.e.d,off=v.e.type==='A5'?39:v.e.type==='B3'?26:21;return {x:A[0]+dx*v.p-dy/d*off,y:A[1]+dy*v.p+dx/d*off,a:Math.atan2(dy,dx)};}
 function greenAt(node,heading,time){let ix=signalNodes.indexOf(node);if(ix<0)return true;let phase=Math.floor((time/1000+ix*1.8)/6.7)%2;let horiz=Math.abs(Math.cos(heading))>=Math.abs(Math.sin(heading));return phase===0?horiz:!horiz;}
 function roadInfo(x,y){let best=null,d=Infinity,clear=Infinity;for(let e of endpoints){let v=segDist(x,y,e),margin=v-roadWidth(e.type)/2;if(margin<clear){best=e;d=v;clear=margin;}}let town=towns.some(([,n])=>Math.hypot(n[0]-x,n[1]-y)<92);return {distance:d,clearance:clear,edge:best,limit:best?.type==='Hofzufahrt'?15:town?50:['A5','A6'].includes(best?.type)?100:best?.type==='B3'?80:70};}
-function advanceTraffic(dt,t){for(let i=0;i<traffic.length;i++){let v=traffic[i],pos=npcCoord(v),remain=(1-v.p)*v.e.d,desired=v.wanted*(['A5','A6'].includes(v.e.type)?1.30:1);if(remain<50&&!greenAt(v.e.to,pos.a,t))desired=Math.min(desired,Math.max(0,(remain-32)*2.5));for(let j=0;j<traffic.length;j++){if(i===j)continue;let other=traffic[j];if(other.e.from===v.e.from&&other.e.to===v.e.to&&other.p>v.p){let gap=(other.p-v.p)*v.e.d;desired=Math.min(desired,Math.max(0,(gap-40)*2.6));}}
- if(hasEmergency(job)&&['drive','scene','recover'].includes(stage)){let t=locationOf(job);if(Math.hypot(pos.x-t.x,pos.y-t.y)<115)desired=Math.min(desired,42);}const pdx=player.x-pos.x,pdy=player.y-pos.y,along=pdx*Math.cos(pos.a)+pdy*Math.sin(pos.a),cross=Math.abs(pdx*Math.sin(pos.a)-pdy*Math.cos(pos.a));if(along>0&&along<70&&cross<19)desired=Math.min(desired,Math.max(0,(along-37)*2.6));v.brake=desired<v.speed-4;v.speed+=(desired-v.speed)*Math.min(1,dt*4);v.p+=v.speed*dt/v.e.d;
+function trafficTargetSpeed(v,pos){
+ const type=v.tractor?'tractor':v.truck?'truck':v.van?'van':'car';
+ const motorway=['A5','A6'].includes(v.e.type),town=towns.some(([,n])=>Math.hypot(n[0]-pos.x,n[1]-pos.y)<92);
+ const limits={tractor:24,truck:town?36:motorway?72:54,van:town?43:motorway?82:63,car:town?48:motorway?92:69};
+ // Individual traffic personalities without allowing vehicles to exceed the road profile.
+ const individual=type==='tractor'?.82+(v.wanted-32)*.02:.82+.18*Math.max(0,Math.min(1,(v.wanted-58)/50));
+ const weather=job?.weather==='snow'?.8:['rain','storm','fog'].includes(job?.weather)?.9:1;
+ return limits[type]*individual*weather/DRIVE_KMH;
+}
+function advanceTraffic(dt,t){for(let i=0;i<traffic.length;i++){let v=traffic[i],pos=npcCoord(v),remain=(1-v.p)*v.e.d,desired=trafficTargetSpeed(v,pos);const stoppingLookahead=Math.max(50,v.speed*.8);if(remain<stoppingLookahead&&!greenAt(v.e.to,pos.a,t))desired=Math.min(desired,Math.max(0,(remain-32)*2.5));for(let j=0;j<traffic.length;j++){if(i===j)continue;let other=traffic[j];if(other.e.from===v.e.from&&other.e.to===v.e.to&&other.p>v.p){let gap=(other.p-v.p)*v.e.d;desired=Math.min(desired,Math.max(0,(gap-40)*2.6));}}
+ if(hasEmergency(job)&&['drive','scene','recover'].includes(stage)){let t=locationOf(job);if(Math.hypot(pos.x-t.x,pos.y-t.y)<115)desired=Math.min(desired,42);}const pdx=player.x-pos.x,pdy=player.y-pos.y,along=pdx*Math.cos(pos.a)+pdy*Math.sin(pos.a),cross=Math.abs(pdx*Math.sin(pos.a)-pdy*Math.cos(pos.a));if(along>0&&along<Math.max(70,v.speed*.8)&&cross<19)desired=Math.min(desired,Math.max(0,(along-37)*2.6));v.brake=desired<v.speed-4;v.speed+=(desired-v.speed)*Math.min(1,dt*4);v.p+=v.speed*dt/v.e.d;
  if(v.p>=1){let nextOptions=adj[v.e.to].filter(a=>a.id!==v.e.from&&nodeOpen(a.id)&&edgeFor(v.e.to,a.id)&&(!v.tractor||!/^A[56]$/.test(edgeFor(v.e.to,a.id).type)));if(!nextOptions.length)nextOptions=adj[v.e.to].filter(a=>nodeOpen(a.id)&&edgeFor(v.e.to,a.id)&&(!v.tractor||!/^A[56]$/.test(edgeFor(v.e.to,a.id).type)));if(nextOptions.length){let ni=Math.floor(arand()*nextOptions.length),next=edgeFor(v.e.to,nextOptions[ni].id);if(next){v.e=next;v.p=0.02;}}else v.p=.98;}}}
 function drawNPC(g,v){let a=npcCoord(v);if(v.tractor){drawCar(g,a.x,a.y,a.a,v.color,.80,'tractor');return;}if(v.truck){drawLorryTop(g,a.x,a.y,a.a,v.color,.49,false);if(v.brake){g.save();g.translate(a.x,a.y);g.rotate(a.a);rect(g,-25,-7,2,4,'#ff4242');rect(g,-25,3,2,4,'#ff4242');g.restore();}}else{drawCar(g,a.x,a.y,a.a,v.color,v.van?.80:.64,v.van?'van':'car');if(v.brake){g.save();g.translate(a.x,a.y);g.rotate(a.a);circle(g,-13,-4,1.8,'#ff4e3a');circle(g,-13,4,1.8,'#ff4e3a');g.restore();}}}
 function renderTraffic(g,t){for(let v of traffic)if(nodeOpen(v.e.from)&&nodeOpen(v.e.to))drawNPC(g,v);for(let id of signalNodes){let n=nodes[id];let h=greenAt(id,0,t);round(g,n[0]-49,n[1]+36,11,11,3,'#222b2e');circle(g,n[0]-43.5,n[1]+41.5,3.4,h?'#3ada79':'#f4433e');}}
@@ -1623,32 +1670,56 @@ function drawCarrierPlayer(g,x,y,a,count){if(!carrierVisual||Math.hypot(x-carrie
 function drawPlayerVehicle(g,x,y,a,type,loaded,color){if(type==='carrier'){drawCarrierPlayer(g,x,y,a,loaded?(job.loaded||0):0);return;}carrierVisual=null;if(type==='wheel'&&loaded)drawWheelTow(g,x,y,a,color);else wheelTowVisual=null;if(type==='heavy'&&loaded)drawHeavyTow(g,x,y,a,color);else heavyTowVisual=null;if(!tuningEquipped(type)||!tuningArtReady(type,job?.home))drawTruck(g,x,y,a,type,loaded,color,1,job?.home,!!chars[character]?.legend);drawTuningTop(g,x,y,a,type,1,false,job?.home,loaded,color);if(['drive','return'].includes(stage)){g.save();g.translate(x,y);g.rotate(a);const length=type==='heavy'?43:type==='service'?27:type==='wheel'?28:39,braking=keys.ArrowDown||keys.s||touch.down||Math.abs(signedSpeed)<4;for(const sy of [-9,9]){circle(g,-length,sy,braking?3.7:2,'#ee394b');if(signedSpeed< -2)circle(g,-length+3,sy,2.4,'#fff6da');}const turn=(keys.ArrowLeft||keys.a||touch.left)?-1:(keys.ArrowRight||keys.d||touch.right)?1:0;if(turn&&Math.floor(performance.now()/400)%2===0){circle(g,length-2,turn*12,3,'#ffb61b');circle(g,-length,turn*12,3,'#ffb61b');}g.restore();}if(extras.dirt>65&&truck?.id!=='heavy'){g.save();g.translate(x,y);g.rotate(a);for(let i=0;i<6;i++)circle(g,-25+i*8,12-(i%2)*3,1.4,'#6c4e334a');g.restore();}if(amber&&Math.floor(performance.now()/140)%2===0){g.save();g.translate(x,y);g.rotate(a);const bx=type==='wheel'?0:15;circle(g,bx,-9,10,'#ffb30040');circle(g,bx,9,10,'#ffb30040');circle(g,bx,-9,3.8,'#ffb516');circle(g,bx,9,3.8,'#ffb516');g.restore();}}
 function bossSay(message){showCompactMessage('Chef: '+message);bossMessages.unshift({message,time:Date.now()});bossMessages=bossMessages.slice(0,30);try{localStorage.setItem('ak-comic-pro-boss',JSON.stringify(bossMessages))}catch{};let b=$('bossToast');$('bossText').textContent=message;b.classList.add('show');requestDialogue('boss',message,2);clearTimeout(careerToastTimer);careerToastTimer=setTimeout(()=>b.classList.remove('show'),6300);}
 function orientedOverlap(ax,ay,aa,al,aw,bx,by,ba,bl,bw){if(Math.hypot(ax-bx,ay-by)>al+bl+aw+bw)return false;const au=[Math.cos(aa),Math.sin(aa)],av=[-au[1],au[0]],bu=[Math.cos(ba),Math.sin(ba)],bv=[-bu[1],bu[0]],d=[bx-ax,by-ay];let dot=(v,w)=>v[0]*w[0]+v[1]*w[1];for(let axis of [au,av,bu,bv]){let ra=al*Math.abs(dot(au,axis))+aw*Math.abs(dot(av,axis)),rb=bl*Math.abs(dot(bu,axis))+bw*Math.abs(dot(bv,axis));if(Math.abs(dot(d,axis))>ra+rb)return false;}return true;}
+// All values are indicated game km/h, converted once into world movement units.
+const DRIVE_KMH=.31;
+const driveProfiles={
+ service:{empty:85,loaded:85,accel:26,curve:48,loadedCurve:48},
+ flatbed:{empty:75,loaded:60,accel:21,curve:40,loadedCurve:31},
+ wheel:{empty:80,loaded:55,accel:24,curve:44,loadedCurve:29},
+ crane:{empty:70,loaded:55,accel:18,curve:37,loadedCurve:28},
+ heavy:{empty:65,loaded:45,accel:14,curve:33,loadedCurve:23},
+ carrier:{empty:65,loaded:45,accel:12,curve:32,loadedCurve:23}
+};
+function driveSetup(vehicle,loaded,isRoad=true,roadLimit=100){
+ const p=driveProfiles[vehicle.id]||driveProfiles.flatbed,child=isLittle();
+ const carrying=loaded&&vehicle.id!=='service',legend=!child&&!!chars[character]?.legend;
+ const engine=!child&&tuningHas(vehicle.id,'engine'),motor=!child&&bought.includes('motor');
+ const boost=Math.min(legend?1.13:1.12,(motor?1.08:1)*(engine?1.05:1)*(legend?1.05:1));
+ const weather=child?1:job?.weather==='snow'?.8:['rain','storm','fog'].includes(job?.weather)?.9:1;
+ // Keep the familiar slow mobile child-mode ceiling, also for keyboards.
+ const kidCap=vehicle.speed*.48*.73*(carrying?(['heavy','carrier'].includes(vehicle.id)?.68:.76):1);
+ let cap=(child?kidCap:(carrying?p.loaded:p.empty)/DRIVE_KMH*boost)*weather*(isRoad?1:.52);
+ if(isRoad&&roadLimit===15)cap=Math.min(cap,15/DRIVE_KMH);
+ const accel=(child?65:p.accel/DRIVE_KMH)*(carrying?.78:1)*(engine?1.18:1)*(motor?1.04:1)*(legend?1.10:1);
+ return {cap,accel,curve:Math.min(cap,(carrying?p.loadedCurve:p.curve)/DRIVE_KMH*weather),carrying};
+}
 function proDrive(dt,time){impactCooldown=Math.max(0,impactCooldown-dt);redCooldown=Math.max(0,redCooldown-dt);
  let ri=roadInfo(player.x,player.y),isRoad=ri.clearance<=3,limit=ri.limit,acc=(keys.ArrowUp||keys.w||touch.up?1:0),brake=(keys.ArrowDown||keys.s||touch.down?1:0),steer=(keys.ArrowRight||keys.d||touch.right?1:0)-(keys.ArrowLeft||keys.a||touch.left?1:0);
- let speedCap=truck.speed*(isLittle()?.48:.858)*(stage==='return'?(['heavy','carrier'].includes(truck.id)?.68:.76):1)*(isRoad?1:.52)*(bought.includes('motor')?1.08:1)*(isLittle()?1:job?.weather==='snow'?.8:['rain','storm','fog'].includes(job?.weather)?.9:1);
+ const driving=driveSetup(truck,stage==='return',isRoad,limit),speedCap=driving.cap;
  const joystick=touch.joy,manual=acc||brake||steer;
  if(manual)touch.joySettling=false;
  if(joystick&&joystick.mag>.12&&!manual){
    // Direction is absolute on the overhead map; truck turns smoothly towards the thumb.
    const angle=cameraWorldHeading(joystick.x,joystick.y),delta=Math.atan2(Math.sin(angle-player.a),Math.cos(angle-player.a));
-   const turnRate=isLittle()?4.6:4.15;
+   const turnRate=isLittle()?4.6:driving.carrying?3.25:4.15;
    player.a+=Math.max(-turnRate*dt,Math.min(turnRate*dt,delta));
    const strength=Math.max(0,Math.min(1,(joystick.mag-.12)/.88));
    const turnSlow=Math.max(.10,Math.cos(Math.min(Math.PI/2,Math.abs(delta))));
-   let desired=speedCap*.73*strength*turnSlow;
+   let desired=speedCap*strength*turnSlow;
+   if(Math.abs(delta)>.15)desired=Math.min(desired,driving.curve+(speedCap-driving.curve)*Math.max(0,1-(Math.abs(delta)-.15)/.55));
    if(near()<145)desired=Math.min(desired,Math.max(28,near()*.58));
-   const rate=signedSpeed>desired?220:128*(!isLittle()&&tuningHas(truck.id,'engine')?1.18:1);
+   const rate=signedSpeed>desired?220:driving.accel;
    signedSpeed+=Math.max(-rate*dt,Math.min(rate*dt,desired-signedSpeed));
    signedSpeed=Math.max(0,Math.min(speedCap,signedSpeed));
  }else if(!manual&&(joystick||touch.joySettling)){
    const v=Math.abs(signedSpeed);signedSpeed=Math.sign(signedSpeed)*Math.max(0,v-240*dt);if(Math.abs(signedSpeed)<1){signedSpeed=0;if(!joystick)touch.joySettling=false;}
  }else{
-   if(acc)signedSpeed+=dt*(signedSpeed<0?200:78)*(!isLittle()&&tuningHas(truck.id,'engine')?1.18:1);
+   if(acc)signedSpeed+=dt*(signedSpeed<0?200:driving.accel);
    else if(brake)signedSpeed-=dt*(signedSpeed>5?185:65);
    else {signedSpeed*=Math.exp(-dt*1.55);if(Math.abs(signedSpeed)<1)signedSpeed=0;}
    signedSpeed=Math.max(-48,Math.min(speedCap,signedSpeed));
-   if(steer&&signedSpeed>Math.min(speedCap,86))signedSpeed=Math.max(Math.min(speedCap,86),signedSpeed-dt*210);
-   if(steer){let steerRate=3.45*Math.max(.30,Math.min(1,Math.abs(signedSpeed)/18))*(1-.16*Math.min(1,Math.abs(signedSpeed)/speedCap));player.a+=steer*steerRate*dt*(signedSpeed<-2?-1:1);}
+   if(steer&&signedSpeed>driving.curve)signedSpeed=Math.max(driving.curve,signedSpeed-dt*230);
+   if(steer){let steerRate=(driving.carrying?2.85:3.45)*Math.max(.30,Math.min(1,Math.abs(signedSpeed)/18))*(1-.16*Math.min(1,Math.abs(signedSpeed)/Math.max(1,speedCap)));player.a+=steer*steerRate*dt*(signedSpeed<-2?-1:1);}
  }
  const prevX=player.x,prevY=player.y;
  player.vx=Math.cos(player.a)*signedSpeed;player.vy=Math.sin(player.a)*signedSpeed;
@@ -2052,7 +2123,7 @@ function successMarkup(unload){
 function escapeSuccessName(name){return String(name).replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]));}
 function showRecoverySuccess(unload){const el=$('recoverySuccess');if(el.hidden){el.innerHTML=successMarkup(unload);el.hidden=false;}}
 function startProRecovery(label,ms){recoveryPresentationMode='comic';$('recoveryMode').hidden=!(['wheel','heavy','crane','flatbed'].includes(truck?.id))||!!chars[character]?.legend;$('recoveryMode').textContent=recoveryPresentationMode==='comic'?'Live groß':'Comic groß';stopDialogue();$('recoverySuccess').hidden=true;resetDrive();loadStart=performance.now();loadTime=Math.max(1800,ms*(!isLittle()&&tuningHas(truck?.id,'winch')&&stage==='recover'?.88:1)*(!isLittle()&&tuningHas(truck?.id,'hydraulics')?.87:1));recElapsed=0;recLast=loadStart;recPaused=false;photoPhase='';if(stage==='unload'){unloadBefore='';unloadAfter='';}$('loading').classList.remove('show');$('recovery').hidden=false;$('recoveryView').textContent='Comic-Einsatz · '+(['crane','heavy','wheel','flatbed'].includes(truck?.id)?'Zwei Ansichten':truck?.id==='carrier'?'Seitenansicht':'Draufsicht');$('recoveryDriver').innerHTML=charPic(character,true)+'<span>'+chars[character].name+'<small>Im Einsatz</small></span>';$('recoveryTitle').textContent=stage==='unload'?'Fahrzeugübergabe & Fotodokumentation':label;$('recoverPct').textContent='0%';$('recoveryPause').textContent='Pausieren';document.querySelector('.recoverStages').innerHTML=stage==='unload'?'<span class="active">Vorher-Foto</span><span>Abladen</span><span>Nachher-Foto</span>':'<span class="active">Vorbereiten</span><span>Bewegen</span><span>Abschließen</span>';drawRecoveryScene(0);startApprovedRecoveryFilm();$('recoveryMode').hidden=true;}
-function tickRecovery(now){syncApprovedRecoveryFilm();let delta=Math.min(100,Math.max(0,now-recLast));recLast=now;if(!recPaused)recElapsed+=delta;
+function tickRecovery(now){syncApprovedRecoveryFilm();let delta=Math.min(100,Math.max(0,now-recLast));recLast=now;if(!recPaused)recElapsed+=delta;const fv=$('approvedRecoveryVideo');if(fv&&!fv.hidden&&!fv.ended){const cutoff=(stage==='unload'?cameraTime:0)+loadTime;recElapsed=Math.min(recElapsed,Math.max(0,cutoff-1));}
  if(stage!=='unload'){let q=Math.min(1,recElapsed/loadTime);drawRecoveryScene(q);serviceTaskComic(rg,q);if(q<1&&recoveryStep(truck?.id,false,q))$('recoverStatus').textContent=recoveryStep(truck.id,false,q)[3];if(q>=1){if(truck?.id!=='service'){showRecoverySuccess(false);$('recoverStatus').textContent=truck?.id==='wheel'?'Pkw sicher aufgenommen!':'Fahrzeug sicher verladen!';if(recElapsed<loadTime+(isWorkshopPickup()?500:successHold))return;}$('recoverySuccess').hidden=true;$('recovery').hidden=true;finishLoad();}return;}
  let total=loadTime+2*cameraTime,q=Math.min(1,Math.max(0,(recElapsed-cameraTime)/loadTime));drawRecoveryScene(q);
  const current=recElapsed<cameraTime?'before':recElapsed<cameraTime+loadTime?'unload':'after';
@@ -2185,7 +2256,7 @@ function toggleEngine(){
 function updateEngineSound(time){if(!engineSource||!engineContext||!engineGain||time-engineLastUpdate<45)return;engineLastUpdate=time;
  let intro=false;
  let moving=$('splash').hidden&&!paused&&['drive','return'].includes(stage),working=!paused&&['recover','unload'].includes(stage)&&!recPaused;
- let speed=Math.min(1,Math.abs(signedSpeed)/Math.max(1,(truck?.speed||100)*.78));
+ let speed=Math.min(1,Math.abs(signedSpeed)/Math.max(1,(truck?driveSetup(truck,stage==='return',true,100).cap:100)));
  let throttle=moving&&(keys.ArrowUp||keys.w||touch.up||touch.joy?.mag>.12);
  let gain=masterSoundEnabled&&engineSoundEnabled&&!document.hidden?(intro?.34:moving?.29+.21*speed+(throttle?.045:0):working?0:0):0;
  let rate=(intro?.89:moving?.84+.83*speed+(throttle?.095:0):.81)*(truck?.id==='heavy'?.78:truck?.id==='wheel'||truck?.id==='service'?1.12:1)*(stage==='return'?.94:1);
@@ -2636,6 +2707,7 @@ function startRegionConstruction(r,after,onReturn=after){if(!r||construction||bu
  $('constructionSkip').onclick=()=>{if(construction){construction.elapsed=5800;tickConstruction(performance.now());}};
  const finishRegionConstruction=(skipOpening=false)=>{if(!construction?.done||!constructionSiteReady({region:construction.r,depot:construction.r.depot})){if($('unlockReturnGame'))$('unlockReturnGame').disabled=false;return;}let n=construction.r;let cb=construction.after;builtRegions.push(n.id);save();construction=null;routeAt=0;if(skipOpening)onReturn();else showRegionOpening(n,cb,onReturn);};
  $('constructionContinue').onclick=()=>finishRegionConstruction(false);
+ const film=$('modal').querySelector('figure.approvedFilm');if(film)film.filmContinue=()=>{if(!construction)return;construction.elapsed=5800;tickConstruction(performance.now());finishRegionConstruction(true);};
  tickConstruction(performance.now());return true;
 }
 function drawConstructionComic(g,q,region,now){
@@ -2956,7 +3028,7 @@ function startWorkshop(t,from){
  openModal('<div class="eyebrow">Werkstatt · Simulation</div><h2>'+t.name+'</h2>'+workshopSceneMarkup(job?.home==='s'?'s':'k',workshopCount%2,t)+'<div class="workshopProgress"><i id="workshopBar"></i></div><p id="workshopState">Auftrag wird vorbereitet …</p><p class="companyNotice">Vereinfachte Spielsimulation, keine echten Reparaturanleitungen.</p>');
  workshopWork={t,from,elapsed:0,last:performance.now()};
 }
-function tickWorkshop(now){let w=workshopWork;if(!w)return;w.elapsed+=Math.min(80,Math.max(0,now-w.last));w.last=now;let q=Math.min(1,w.elapsed/(Math.max(4800,(approvedFilm(repairFilmKey(w.t),w.order?.base||job?.home)?.seconds||0)*1000)));$('workshopBar').style.width=q*100+'%';$('workshopIcon').style.setProperty?.('--repair-progress',q);$('workshopState').textContent=q<.3?'Auftrag vorbereiten':q<.75?(w.t.name+' · in Arbeit'):'Abschlusskontrolle';if(q>=1){workshopWork=null;if(w.order){finishCustomerRepair(w);return;}workshopCount++;taler+=w.t.reward;save();updateStats();openModal('<div class="eyebrow">Werkstattauftrag abgeschlossen</div><h2>Gute Arbeit!</h2>'+mechanicCard({base:job?.home==='s'?'s':'k',mechanic:(workshopCount-1)%2},'Vielen Dank für den tollen Auftrag! Das Fahrzeug ist fertig.')+'<div class="result"><div><span>Belohnung</span><b>+'+w.t.reward+' KT</b></div><div><span>Werkstattaufträge</span><b>'+workshopCount+'</b></div></div><button id="workshopNext" class="primary">Nächster Werkstattauftrag</button><button id="workshopBack" class="secondary">Zur Karriere</button>');$('workshopNext').onclick=()=>workshopMenu(w.from);$('workshopBack').onclick=()=>showCareer(w.from);}}
+function tickWorkshop(now){let w=workshopWork;if(!w)return;w.elapsed+=Math.min(80,Math.max(0,now-w.last));w.last=now;let q=Math.min(1,w.elapsed/(Math.max(4800,(approvedFilm(repairFilmKey(w.t),w.order?.base||job?.home)?.seconds||0)*1000)));$('workshopBar').style.width=q*100+'%';$('workshopIcon').style.setProperty?.('--repair-progress',q);$('workshopState').textContent=q<.3?'Auftrag vorbereiten':q<.75?(w.t.name+' · in Arbeit'):'Abschlusskontrolle';if(q>=1){const film=$('modal').querySelector('figure.approvedFilm');if(film&&!film.hidden&&!film.dataset.finished)return;workshopWork=null;if(w.order){finishCustomerRepair(w);return;}workshopCount++;taler+=w.t.reward;save();updateStats();openModal('<div class="eyebrow">Werkstattauftrag abgeschlossen</div><h2>Gute Arbeit!</h2>'+mechanicCard({base:job?.home==='s'?'s':'k',mechanic:(workshopCount-1)%2},'Vielen Dank für den tollen Auftrag! Das Fahrzeug ist fertig.')+'<div class="result"><div><span>Belohnung</span><b>+'+w.t.reward+' KT</b></div><div><span>Werkstattaufträge</span><b>'+workshopCount+'</b></div></div><button id="workshopNext" class="primary">Nächster Werkstattauftrag</button><button id="workshopBack" class="secondary">Zur Karriere</button>');$('workshopNext').onclick=()=>workshopMenu(w.from);$('workshopBack').onclick=()=>showCareer(w.from);}}
 
 
 // Optional, deliberately sparse interludes. Real staff are fictional playable heroes here.
@@ -3011,7 +3083,7 @@ function maybeProEvent(after){
 function showTeamParty(after,event=[0,'Team-Geburtstag','Heute feiern wir gemeinsam – vielen Dank für die gute Arbeit!',0]){
  const [n,title,line,bonus]=event,grill=title==='Grillfest'||title==='Sommerfest';
  openModal('<div class="eyebrow">AUTO KLEVENZ PRO · Team-Event</div><h2>'+title+'</h2>'+(grill?filmMarkup('grill',job?.home):partySceneMarkup(/Pizza/.test(title)?'pizza':/Pokal/.test(title)?'award':'opening',title))+'<div class="comicDialogue">'+(bossArt?artPic(bossArt,'boss-inline','Comic-Chef'):'')+'<div><strong>D. Klevenz · Chef im Spiel</strong><p>„'+line+'“</p></div></div>'+(bonus?'<div class="result"><div><span>Prämie</span><b>+'+bonus+' KT</b></div></div>':'')+'<button class="primary" id="partyContinue">Weiter zum nächsten Einsatz</button>');
- if(grill)proSignal('success');playApplause();$('partyContinue').onclick=after;
+ if(grill)proSignal('success');playApplause();$('partyContinue').onclick=after;if(grill)filmAutoContinue('partyContinue');
 }
 function companyDepartments(back){
  const rows=[['Disposition',0,'Aufträge und Einsatzplanung'],['Abschleppdienst',0,'Pannenhilfe und Bergung'],['Werkstatt',0,'Reparatur und Fahrzeugdiagnose'],['Empfang',30,extras.reception+' Kunden betreut'],['Buchhaltung',55,extras.accounts+' Spielabrechnungen'],['DK-Coding',0,'Bestehende DK-Coding-Freischaltung'],['Fuhrpark',0,'Pflege, Tank und Wartung']];
@@ -3454,7 +3526,7 @@ function finishCustomerRepair(w){
  const o=w.order;if(!repairOrders.includes(o))return customerWorkshopMenu(w.from);
  if(o.reported&&o.quickWorkshop){if(w.after)w.after();return;}o.repairAt=mainIndex;o.irreparable=false;o.failed=false;o.reported=true;o.pickupAt=Math.min(o.pickupAt,mainIndex+2);workshopCount++;save();updateStats();
  openModal('<div class="eyebrow">Werkstatt · Simulation</div><h2>Reparatur abgeschlossen!</h2>'+mechanicCard(o,o.quickWorkshop?(o.service==='tyre'?'Der Reifenservice ist erledigt. Danke für deine Hilfe!':'Die Batterieprüfung und der Batterieservice sind abgeschlossen. Danke für deinen Einsatz!'):'Danke für den tollen Auftrag! Das Fahrzeug ist fertig.')+'<p>Das Fahrzeug wartet auf seinen Kunden. Der Talerbonus folgt bei Abholung.</p><button id="repairDone" class="primary">'+(w.after?'Weiter zum nächsten Einsatz':'Zur Übersicht')+'</button>');
- $('repairDone').onclick=w.after||(()=>customerWorkshopMenu(w.from));
+ $('repairDone').onclick=w.after||(()=>customerWorkshopMenu(w.from));if(w.after){const done=$('repairDone');setTimeout(()=>{if(done.isConnected!==false&&!$('modalback').hidden)done.click();},1800);}
 }
 
 function maybeMechanicUpdate(after,onlyQuick=false){
@@ -3481,7 +3553,7 @@ function maybeCollection(after){
 if(!ready.length)return false;
  const reward=ready.reduce((sum,o)=>sum+o.reward,0);repairOrders=repairOrders.filter(o=>!ready.includes(o));repairCollected+=ready.length;taler+=reward;save();updateStats();
  openModal('<div class="eyebrow">Kundenabholung · Werkstatt</div><h2>'+ (ready.length===1?'Der Kunde hat sein Fahrzeug abgeholt!':'Kunden haben ihre Fahrzeuge abgeholt!')+'</h2>'+filmMarkup('pickup',ready[0]?.base)+'<div class="celebrateMark">👏</div>'+ready.map(o=>{const r=repairTypes.find(x=>x.id===o.service);return '<div class="repairCard">'+(r?.dk?dkLogoMarkup('DK-Coding',depots[o.base]?.name||'Spielwerkstatt'):'')+'<strong>'+ (r?.name||'Werkstattauftrag')+'</strong><small>Repariert und abgeholt · Kunde zufrieden (Spiel)</small></div>';}).join('')+'<div class="result"><div><span>Abholbonus</span><b>+'+reward+' KT</b></div></div><p>Vielen Dank für deine Hilfe!</p><button id="pickupContinue" class="primary">Weiter zum nächsten Einsatz</button>');
- $('pickupContinue').onclick=after;playApplause();return true;
+ $('pickupContinue').onclick=after;filmAutoContinue('pickupContinue');playApplause();return true;
 }
 function playApplause(){
  if(!masterSoundEnabled||!dialogueEnabled||document.hidden)return;
@@ -3668,11 +3740,11 @@ function toggleKidAuto(){
 function kidAutoStep(dt){
  if(keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||keys.w||keys.a||keys.s||keys.d||touch.up||touch.down||touch.left||touch.right||touch.joy?.mag>.12){stopKidAuto();proDrive(dt,trafficClock);return;}
  const t=target();let point=kidPath[kidPathIndex];if(!point){stopKidAuto();resetDrive();return;}
- let dx=point[0]-player.x,dy=point[1]-player.y,dist=Math.hypot(dx,dy),remaining=92*dt;
+ let dx=point[0]-player.x,dy=point[1]-player.y,dist=Math.hypot(dx,dy),autoSpeed=Math.min(92,driveSetup(truck,stage==='return',true,roadInfo(player.x,player.y).limit).cap),remaining=autoSpeed*dt;
  while(dist<=remaining&&kidPathIndex<kidPath.length-1){player.x=point[0];player.y=point[1];remaining-=dist;point=kidPath[++kidPathIndex];dx=point[0]-player.x;dy=point[1]-player.y;dist=Math.hypot(dx,dy);}
  if(dist<=remaining||near()<24&&kidPathIndex===kidPath.length-1){player.x=t.x;player.y=t.y;stopKidAuto();resetDrive();return;}
  const x=player.x+dx/dist*remaining,y=player.y+dy/dist*remaining;if(!pointOpen(x,y)){stopKidAuto();resetDrive();return;}
- player.a=Math.atan2(dy,dx);player.x=x;player.y=y;signedSpeed=92;player.vx=Math.cos(player.a)*92;player.vy=Math.sin(player.a)*92;driveSeconds+=dt;tripMove+=remaining;
+ player.a=Math.atan2(dy,dx);player.x=x;player.y=y;signedSpeed=autoSpeed;player.vx=Math.cos(player.a)*autoSpeed;player.vy=Math.sin(player.a)*autoSpeed;driveSeconds+=dt;tripMove+=remaining;
 }
 function updateKidDriveButton(){const b=$('kidDrive');if(!b)return;b.hidden=!(isLittle()&&!paused&&['drive','return'].includes(stage)&&near()>arrivalRange());b.textContent=kidAuto?'⏸ Fahrhilfe stoppen':'🛣 Fahrhilfe starten';b.setAttribute('aria-pressed',String(kidAuto));}
 $('kidDrive').onclick=toggleKidAuto;

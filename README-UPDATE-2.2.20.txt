@@ -1,0 +1,6 @@
+AUTO KLEVENZ PRO – Update 2.2.20
+Basis: vollständiges Update 2.2.19 (51 Comic-Filme, 27 Titel, sechs Radiosender und Sprachen).
+Neu: Vollbild-Filmansicht ohne Playersteuerung, rechts ausschließlich der ausgewählte Einsatzheld mit eigenem Namen und Comic-Porträt in Standortfarben. Alle neun Avatar-Zuordnungen wurden in einem simulierten Spieltest geprüft. Feste Seitenporträts und eingebrannte Zeitbalken werden durch einen exakt begrenzten Sichtbereich ausgeblendet. In den vorgerenderten Handlungen selbst bleiben die Darsteller und Fahrzeuge unverändert; dies ist keine dynamische Neuberechnung der Filme. Die eigene Spielfigur nutzt das bestehende Avatar-System.
+Bei Filmende verschwindet die Filmansicht automatisch. Aufladen/Abladen und Fotodokumentation werden vollständig abgewickelt; Werkstatt und Team-Erfolgsfilme laufen weiter. Entscheidungen, bei denen der Spieler einen Auftrag auswählen muss, bleiben bestehen. Bei Fehlern gibt es einen Status und die bisherige Spiellogik, keine alte sichtbare Live-Simulation.
+Geprüft: Syntax, simuliertes Starten, Film-Zuordnung, Avatarwechsel, Filmende, Vorher-Foto, Konto und Worker. Ein echter iPhone-/Safari-Test und Live-Deployment sind nicht erfolgt.
+GitHub Desktop: ZIP entpacken, Inhalt in bestehendes Spielrepository kopieren, ersetzen, Commit und Push origin. .git nicht löschen. Worker und Datenbank unverändert.
