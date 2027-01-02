@@ -28,8 +28,8 @@ const rows=run(`fleet.map(f=>({type:f.id,keyboard:testSpeed(f.id),keyboardLoaded
 const assert=require('node:assert/strict');
 const expected={service:[85,85,34],flatbed:[75,60,30],wheel:[80,55,27],crane:[70,55,26],heavy:[65,45,22],carrier:[65,45,19]};
 for(const r of rows){
- const [empty,loaded,kid]=expected[r.type];
- assert.equal(r.keyboard.max,empty);assert.equal(r.joystick.max,empty);assert.equal(r.keyboardLoaded.max,loaded);assert.equal(r.joystickLoaded.max,loaded);assert.equal(r.silver.max,empty);
+ const [oldEmpty,oldLoaded,kid]=expected[r.type],empty=oldEmpty*.95,loaded=oldLoaded*.95;
+ assert.equal(r.keyboard.max,Math.round(empty));assert.equal(r.joystick.max,Math.round(empty));assert.equal(r.keyboardLoaded.max,Math.round(loaded));assert.equal(r.joystickLoaded.max,Math.round(loaded));assert.equal(r.silver.max,Math.round(empty));
  assert.equal(r.snow.max,Math.round(empty*.8));assert.equal(r.kid.max,kid);assert(Math.abs(r.legend.max-empty*1.05)<=1);
  assert(r.upgrade.max>empty&&r.upgrade.max<=Math.ceil(empty*1.12));assert(r.upgrade.t90<r.joystick.t90);
 }
@@ -42,7 +42,7 @@ const extras=run(`
  return {id:f.id,wet,yard,offroad,curve:a.curve*DRIVE_KMH,loadedCurve:b.curve*DRIVE_KMH};
  })
 `);
-for(const e of extras){assert(Math.abs(e.wet-expected[e.id][0]*.9)<1e-8);assert.equal(e.yard,15);assert(Math.abs(e.offroad-expected[e.id][0]*.52)<1e-8);assert(e.loadedCurve<=e.curve);}
+for(const e of extras){assert(Math.abs(e.wet-expected[e.id][0]*.95*.9)<1e-8);assert.equal(e.yard,16.5);assert(Math.abs(e.offroad-expected[e.id][0]*.95*.52)<1e-8);assert(e.loadedCurve<=e.curve);}
 const actualCurve=run(`
  fleet.filter(f=>f.id!=='service').map(f=>{
  truck=f;character=7;ageBand='18+';bought=[];job.weather='sunny';stage='return';player={x:1000,y:1000,a:0,vx:0,vy:0};
@@ -60,5 +60,6 @@ const npc=run(`(()=>{job.weather='sunny';const pos={x:-10000,y:-10000};const bas
  trafficTargetSpeed({...base,e:{type:'A5'}},pos)
  ].map(v=>Math.round(v*DRIVE_KMH))})()`);
 assert(npc.every((v,i)=>!i||v>npc[i-1]));
+for(const a of ['6-12','13-17']){const c=run(`(()=>{ageBand='${a}';character=7;bought=[];job.weather='sunny';return [driveSetup(fleet.find(f=>f.id==='service'),false,true,100).cap*DRIVE_KMH,driveSetup(fleet.find(f=>f.id==='service'),false,true,15).cap*DRIVE_KMH]})()`);assert.equal(c[0],85);assert.equal(c[1],15);}
 console.log('PASS all six, identical keyboard/joystick, both sites, loaded, tuning, gold, snow/rain, age mode, yard, off-road, loaded curves, differentiated NPC speeds',npc);
 
