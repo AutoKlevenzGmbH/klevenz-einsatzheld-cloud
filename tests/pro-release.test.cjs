@@ -178,7 +178,7 @@ assert(run("customerModels.every(m=>extremeArt['model-'+m.id+'-top']&&extremeArt
 assert(src.includes('pose.move*17'));assert(src.includes('paintedRollingWheels'));
 console.log('PASS all 11 expansion plots and actual road/driveway clearances, no overlapping scenery, new unlock only, 18 painted vehicle sprites, rolling wheels');
 
-// Quiz 2.2.13: correct card, useful correction, safe skip, photo order, DK repair ID mapping.
+// Quiz 2.2.14: correct card, useful correction, safe skip, photo order, DK repair ID mapping.
 run("ageBand='18+';job={...jobs[6],type:'service'};truck=fleet.find(f=>f.id==='service');mainIndex=2;extras=normalizeExtras(null);adventureScene()");
 assert(get('modal').html.includes('Tippe auf die Karte mit dem Haken'));
 get('adventureTile0').onclick();
@@ -208,11 +208,11 @@ console.log('PASS plain-language task cards, corrective hints, three-step photos
 // New crane phases and optional cosmetic tuning unlocks preserve the original fleet IDs.
 run("ageBand='18+';character=7;stage='offer';tows=34;taler=5000;bought=[];tuningMenu('game')");
 assert(get('modal').html.includes('Plateau Sport Edition'));
-get('tune-flatbed').onclick();assert(!run("bought.includes('tune-flatbed')"));assert.equal(run('taler'),5000);
-run("tows=35;tuningMenu('game')");get('tune-flatbed').onclick();
+get('tuneEdition').onclick();assert(!run("bought.includes('tune-flatbed')"));assert.equal(run('taler'),5000);
+run("tows=35;tuningMenu('game')");get('tuneEdition').onclick();
 assert(run("tuningEquipped('flatbed')"));assert.equal(run('taler'),4050);
-get('tune-flatbed').onclick();assert(!run("tuningEquipped('flatbed')"));assert.equal(run('taler'),4050);
-get('tune-flatbed').onclick();assert(run("tuningEquipped('flatbed')"));assert.equal(run('taler'),4050);
+get('tuneEdition').onclick();assert(!run("tuningEquipped('flatbed')"));assert.equal(run('taler'),4050);
+get('tuneEdition').onclick();assert(run("tuningEquipped('flatbed')"));assert.equal(run('taler'),4050);
 assert.equal(run("fleet.find(f=>f.id==='flatbed').speed"),275);
 assert.equal(run("craneRecoveryPose(.23).move"),0);
 assert.equal(run("craneRecoveryPose(.40).lift"),1);
@@ -223,3 +223,15 @@ assert.equal(run("recoveryStep('crane',false,.7)[3]"),'Fahrzeug auf das Plateau 
 assert.equal(run("recoveryStep('crane',true,.5)[3]"),'Zum Stellplatz schwenken');
 assert(run("['flatbed','heavy','wheel'].every(type=>[false,true].every(unload=>[0,1,2].every(i=>matchedComicPlacement(type,unload,false,i)[2]===matchedComicPlacement(type,unload,false,0)[2])))"));
 console.log('PASS stable customer proportions, sequential crane phases, unlock-and-toggle tuning, unchanged mission vehicle identity');
+
+// Tuning Garage purchases: per type, limit, no real money, non-mutating previews, reversible equipment.
+run("ageBand='18+';character=7;stage='offer';tows=4;taler=5000;bought=[];tuningGarageType='flatbed';tuningPreviewPart=null;tuningMenu('game')");
+assert(get('modal').html.includes('Tuning-Shop'));
+assert.equal(run("tuningBuyPart('flatbed','wheels')"),false);
+run("tows=5");assert.equal(run("tuningBuyPart('flatbed','wheels')"),true);assert.equal(run('taler'),4650);
+assert(run("tuningHas('flatbed','wheels')&&!tuningHas('crane','wheels')"));
+assert(run("tuningBuyPart('flatbed','wheels')"));assert(!run("tuningHas('flatbed','wheels')"));assert.equal(run('taler'),4650);
+assert(run("tuningBuyPart('flatbed','wheels')"));assert(run("tuningHas('flatbed','wheels')"));assert.equal(run('taler'),4650);
+run("stage='drive';tows=100");assert.equal(run("tuningBuyPart('flatbed','engine')"),false);
+run("stage='offer';taler=0");assert.equal(run("tuningBuyPart('flatbed','led')"),false);
+console.log('PASS individual tuning part purchase, progression, insufficient balance, active mission lock and per-type equipment.');

@@ -43,3 +43,6 @@ Kranillustration jetzt kontinuierlich, Hebegeschirr und Abstützung animiert, Ma
 
 ### 2.2.13 – Internationale Radiosender
 Carpați Drive FM und Bella Strada FM mit je vier vom Betreiber gelieferten MP3s. 18 Songs, fünf Sprachoptionen. Bestehende Spielstände, Worker und D1 bleiben erhalten.
+
+### 2.2.15 – Tuning Garage
+Einzelteile je Fahrzeugtyp, Spieltaler und Fortschrittsfreigaben, beide Standortfarben. Getunte Fahrzeuge im Fahrmodus und simulierten Verladen. Navigation ohne Linien. Vorherigen Spielstand, Worker, Datenbank und 18 Radiosongs unverändert.

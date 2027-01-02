@@ -54,12 +54,24 @@ async function submitEmail(){
  catch(e){notice(e.message||'Anmeldung nicht möglich.');disable(false);}
 }
 function openLink(from){linkReturn=from;view('accountEmailLink');$('linkPassword').value='';$('linkRepeat').value='';$('linkAdult').checked=false;}
-function closeLink(){if(linkReturn==='accountCodePanel')showCode();else manage();}
+let pendingManualSave=null;
+function closeLink(){if(linkReturn==='manualSave'){gate(false);const pending=pendingManualSave;pendingManualSave=null;pending?.resolve({ok:false,cancelled:true});}else if(linkReturn==='accountCodePanel')showCode();else manage();}
+async function finishManualSave(checkpoint){
+ if(!account?.emailLinked)return {ok:false,reason:'email'};
+ if(!checkpoint())return {ok:false,reason:'local'};
+ const ok=await prepareUpdate();return {ok,reason:ok?'':'cloud'};
+}
+function saveWithEmail(checkpoint){
+ if(!account||!active||typeof checkpoint!=='function')return Promise.resolve({ok:false,reason:'offline'});
+ if(account.emailLinked)return finishManualSave(checkpoint);
+ if(pendingManualSave)return Promise.resolve({ok:false,cancelled:true});
+ return new Promise(resolve=>{pendingManualSave={checkpoint,resolve};gate();openLink('manualSave');notice('Zum geräteübergreifenden Speichern bitte E-Mail und Passwort verknüpfen.');});
+}
 async function linkEmail(){
  const email=$('linkEmailInput').value.trim(),password=$('linkPassword').value,adult=$('linkAdult').checked===true;
  if(password!==$('linkRepeat').value||!adult){notice('Bitte Passwort wiederholen und Bestätigung setzen.');return;}
  disable(true);notice('E-Mail wird verknüpft …');
- try{await request('email-link',{email,password,adult});account.emailLinked=true;$('linkPassword').value='';$('linkRepeat').value='';closeLink();notice('E-Mail verknüpft. Dein Spielstand bleibt erhalten.');}
+ try{await request('email-link',{email,password,adult});account.emailLinked=true;$('linkPassword').value='';$('linkRepeat').value='';if(linkReturn==='manualSave'){const pending=pendingManualSave;pendingManualSave=null;gate(false);if(pending)pending.resolve(await finishManualSave(pending.checkpoint));}else{closeLink();notice('E-Mail verknüpft. Dein Spielstand bleibt erhalten.');}}
  catch(e){notice(e.message||'Verknüpfung nicht möglich.');}finally{disable(false);}
 }
 async function flush(keepalive=false){if(!active||!started||busy||conflict||!account)return false;const state=snapshot();if(!state)return true;const meta=parse(get(META));if(!meta||meta.id!==account.id)return false;const serial=JSON.stringify(state);if(serial===meta.last)return true;busy=true;try{const result=await request('save',{revision:meta.revision,state},code,keepalive);storeMeta(result.revision,serial);status('');return true;}catch(e){if(e.status===409){conflict=true;status('Cloud-Speicher: anderes Gerät hat gespeichert. Lokal gesichert – bitte beim nächsten Start auswählen.');}else status('Cloud-Speicher vorübergehend offline · lokal gespeichert');return false;}finally{busy=false;}}
@@ -77,7 +89,7 @@ async function prepareUpdate(){
  if(busy||conflict)return false;
  return flush();
 }
-window.GameAccount={started:begin,queueSave,manage,flush,prepareUpdate,ranking:()=>request("ranking")};
+window.GameAccount={started:begin,queueSave,manage,flush,prepareUpdate,saveWithEmail,hasEmail:()=>!!account?.emailLinked,ranking:()=>request("ranking")};
 btn('openEmailLogin',()=>openEmail(false));btn('openEmailRegister',()=>openEmail(true));btn('submitEmail',submitEmail);btn('emailBack',()=>view('accountLogin'));btn('codeLinkEmail',()=>openLink('accountCodePanel'));btn('manageLinkEmail',()=>openLink('accountManage'));btn('linkSubmit',linkEmail);btn('linkBack',closeLink);
 btn('createAccount',register);btn('loginAccount',()=>login($('accountCodeInput').value));btn('copyAccountCode',()=>copy($('accountCodeValue')));btn('accountPlay',loadGame);btn('accountClose',()=>gate(false));btn('accountLogout',signout);btn('accountDelete',erase);btn('manageCopy',()=>copy($('manageCodeValue')));
 $('accountCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')login(e.target.value);});

@@ -21,7 +21,7 @@ vm.runInContext("akLanguage='hr';akTranslateText(fake)",context);fake.data='Fahr
 vm.runInContext('akTranslateText(fake)',context);assert.equal(fake.data,'Utovari vozilo');
 vm.runInContext("akLanguage='de';akTranslateText(fake)",context);assert.equal(fake.data,'Fahrzeug aufladen');
 assert(source.includes('target.insertBefore(box,target.firstChild)'));assert(source.includes("g.fillText(akTranslate(value),x,y)"));
-assert(source.includes('const GAME_RELEASE={version:\'2.2.13\''));
+assert(source.includes('const GAME_RELEASE={version:\'2.2.15\''));
 console.log('PASS Croatian UI, quiz, vehicle, radio, canvas labels, dynamic text, reversible translation and preserved song titles.');
 vm.runInContext("akLanguage='tr'",context);
 for (const [input,expected] of [

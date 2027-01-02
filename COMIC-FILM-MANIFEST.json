@@ -1,0 +1,262 @@
+{
+  "crane-load": [
+    {
+      "path": "/comic-films/crane-load-yellow.mp4",
+      "seconds": 12.0
+    },
+    {
+      "path": "/comic-films/crane-load-silver.mp4",
+      "seconds": 12.0
+    }
+  ],
+  "crane-unload": [
+    {
+      "path": "/comic-films/crane-unload-yellow.mp4",
+      "seconds": 12.0
+    },
+    {
+      "path": "/comic-films/crane-unload-silver.mp4",
+      "seconds": 12.0
+    }
+  ],
+  "flatbed-load": [
+    {
+      "path": "/comic-films/flatbed-load-yellow.mp4",
+      "seconds": 12.0
+    },
+    {
+      "path": "/comic-films/flatbed-load-silver.mp4",
+      "seconds": 12.0
+    }
+  ],
+  "flatbed-unload": [
+    {
+      "path": "/comic-films/flatbed-unload-yellow.mp4",
+      "seconds": 12.0
+    },
+    {
+      "path": "/comic-films/flatbed-unload-silver.mp4",
+      "seconds": 12.0
+    }
+  ],
+  "wheel-sport": [
+    {
+      "path": "/comic-films/wheel-sport-yellow.mp4",
+      "seconds": 12.0
+    },
+    {
+      "path": "/comic-films/wheel-sport-silver.mp4",
+      "seconds": 12.0
+    }
+  ],
+  "wheel-load": [
+    {
+      "path": "/comic-films/wheel-load-yellow.mp4",
+      "seconds": 12.0
+    },
+    {
+      "path": "/comic-films/wheel-load-silver.mp4",
+      "seconds": 12.0
+    }
+  ],
+  "wheel-unload": [
+    {
+      "path": "/comic-films/wheel-unload-yellow.mp4",
+      "seconds": 12.0
+    },
+    {
+      "path": "/comic-films/wheel-unload-silver.mp4",
+      "seconds": 12.0
+    }
+  ],
+  "heavy-load": [
+    {
+      "path": "/comic-films/heavy-load-yellow.mp4",
+      "seconds": 12.0
+    },
+    {
+      "path": "/comic-films/heavy-load-silver.mp4",
+      "seconds": 12.0
+    }
+  ],
+  "heavy-unload": [
+    {
+      "path": "/comic-films/heavy-unload-yellow.mp4",
+      "seconds": 12.0
+    },
+    {
+      "path": "/comic-films/heavy-unload-silver.mp4",
+      "seconds": 12.0
+    }
+  ],
+  "jump-a": [
+    {
+      "path": "/comic-films/jump-a-yellow.mp4",
+      "seconds": 12.0
+    },
+    {
+      "path": "/comic-films/jump-a-silver.mp4",
+      "seconds": 12.0
+    }
+  ],
+  "jump-b": [
+    {
+      "path": "/comic-films/jump-b-yellow.mp4",
+      "seconds": 12.0
+    },
+    {
+      "path": "/comic-films/jump-b-silver.mp4",
+      "seconds": 12.0
+    }
+  ],
+  "jump-c": [
+    {
+      "path": "/comic-films/jump-c-yellow.mp4",
+      "seconds": 12.0
+    },
+    {
+      "path": "/comic-films/jump-c-silver.mp4",
+      "seconds": 12.0
+    }
+  ],
+  "tyre": [
+    {
+      "path": "/comic-films/tyre-yellow.mp4",
+      "seconds": 15.0
+    },
+    {
+      "path": "/comic-films/tyre-silver.mp4",
+      "seconds": 15.0
+    }
+  ],
+  "opening": [
+    {
+      "path": "/comic-films/opening-yellow.mp4",
+      "seconds": 20.0
+    },
+    {
+      "path": "/comic-films/opening-silver.mp4",
+      "seconds": 20.0
+    }
+  ],
+  "lostkey": [
+    {
+      "path": "/comic-films/lostkey-yellow.mp4",
+      "seconds": 24.0
+    },
+    {
+      "path": "/comic-films/lostkey-silver.mp4",
+      "seconds": 24.0
+    }
+  ],
+  "ecu": [
+    {
+      "path": "/comic-films/ecu-yellow.mp4",
+      "seconds": 24.0
+    },
+    {
+      "path": "/comic-films/ecu-silver.mp4",
+      "seconds": 24.0
+    }
+  ],
+  "dpf": [
+    {
+      "path": "/comic-films/dpf-yellow.mp4",
+      "seconds": 24.0
+    },
+    {
+      "path": "/comic-films/dpf-silver.mp4",
+      "seconds": 24.0
+    }
+  ],
+  "lock": [
+    {
+      "path": "/comic-films/lock-yellow.mp4",
+      "seconds": 24.0
+    },
+    {
+      "path": "/comic-films/lock-silver.mp4",
+      "seconds": 24.0
+    }
+  ],
+  "elv": [
+    {
+      "path": "/comic-films/elv-yellow.mp4",
+      "seconds": 24.0
+    },
+    {
+      "path": "/comic-films/elv-silver.mp4",
+      "seconds": 24.0
+    }
+  ],
+  "pickup": [
+    {
+      "path": "/comic-films/pickup-yellow.mp4",
+      "seconds": 24.0
+    },
+    {
+      "path": "/comic-films/pickup-silver.mp4",
+      "seconds": 24.0
+    }
+  ],
+  "return": [
+    {
+      "path": "/comic-films/return-yellow.mp4",
+      "seconds": 38.0
+    },
+    {
+      "path": "/comic-films/return-silver.mp4",
+      "seconds": 38.0
+    }
+  ],
+  "multi": [
+    {
+      "path": "/comic-films/multi-yellow.mp4",
+      "seconds": 42.0
+    },
+    {
+      "path": "/comic-films/multi-silver.mp4",
+      "seconds": 42.0
+    }
+  ],
+  "tractor": [
+    {
+      "path": "/comic-films/tractor-yellow.mp4",
+      "seconds": 33.0
+    },
+    {
+      "path": "/comic-films/tractor-silver.mp4",
+      "seconds": 33.0
+    }
+  ],
+  "carrier": [
+    {
+      "path": "/comic-films/carrier-yellow.mp4",
+      "seconds": 65.0
+    },
+    {
+      "path": "/comic-films/carrier-silver.mp4",
+      "seconds": 65.0
+    }
+  ],
+  "build": [
+    {
+      "path": "/comic-films/build-yellow.mp4",
+      "seconds": 30.0
+    },
+    {
+      "path": "/comic-films/build-silver.mp4",
+      "seconds": 30.0
+    }
+  ],
+  "grill": [
+    {
+      "path": "/comic-films/grill.mp4",
+      "seconds": 28.0
+    },
+    {
+      "path": "/comic-films/grill.mp4",
+      "seconds": 28.0
+    }
+  ]
+}
