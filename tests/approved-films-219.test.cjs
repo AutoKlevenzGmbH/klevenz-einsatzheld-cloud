@@ -24,7 +24,7 @@ vm.runInContext("showCareer('game');drawConstructionComic(c,.45,regions[0],1100)
 console.log('Career menu and both construction phases render without JavaScript errors (simulated canvas).');
 
 const assert=require('node:assert/strict');const run=x=>vm.runInContext(x,env);
-assert.equal(run('GAME_RELEASE.version'),'2.2.24');assert.equal(run('radioTracks.length'),27);assert.equal(run('musicEnabled'),true);
+assert.equal(run('GAME_RELEASE.version'),'2.2.26');assert.equal(run('radioTracks.length'),27);assert.equal(run('musicEnabled'),true);
 const filmManifest=run('approvedComicFilms');
 for(const [key,variants] of Object.entries(filmManifest)){for(const f of variants){assert(fs.existsSync(require('path').join(__dirname,'../public',f.path)));assert(f.seconds>0);}}
 const names=new Set(Object.values(filmManifest).flatMap(x=>x.map(f=>f.path)));assert.equal(names.size,51);
